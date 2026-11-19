@@ -1,6 +1,6 @@
 # LWT 提交入口（教师版）
 
-> 版本 **0.3.0** ｜ 黑盒 **401** ｜ unittest **776** ｜ PPT **21 页**
+> 版本 **0.3.0** ｜ 黑盒 **401** ｜ unittest **794** ｜ PPT **21 页**
 > 默认分支 `main` 与本交付分支同一提交；分支/CI 的精确 SHA 见 `docs/s47-final-submission.md`。
 > 本文件由 `tools/build_submission.py` 生成，数字取自 `docs/delivery-manifest.json`。
 
@@ -53,7 +53,7 @@ python tools/run_acceptance_selfcheck.py    # Git/保护路径/完整性/黑盒/
 |---|---|---|
 | S11 性能 | 六组端到端中位数，LWT/Python 2.7–5.0×（明确未做解释器优化） | `reports/performance.md`、`bench/results.json` |
 | S43 并发 | 46 项并发黑盒、46×10 逐字节确定、found/absent/tampered 三态 | `docs/s42-deterministic-concurrency.md`、`reports/s42-schedules/` |
-| S44 加速 | 纯执行 N=5000：1.454× / 1.552× / 2.992×；启动 1.256× / 1.224× | `docs/s44-performance.md`、`reports/s44-performance/` |
+| S44 加速 | 纯执行 N=5000：报告值 1.454× / 1.552× / 2.992×，S57 控制栈对齐后勘误为 1.29× / 1.32× / 1.37×；启动 1.256× / 1.224× | `docs/s44-performance.md`、`reports/s44-performance/`、`reports/s57-align/` |
 | S46 模型检查 | clean 8 程序 / 32 runs / 0 violation；mutant 4 violation、最小前缀 `[]` | `reports/s46-concurrency-model/` |
 | S48 Agent 盲测 | 60 会话（6 题 × T/C 两组 × 5 样本）：T **30/30**、C **29/30**；T−C=+0.033，95% 区间 [−0.031, +0.098] | `reports/s48-defense/ablation.json`、`docs/s48-agent-eval.md` |
 

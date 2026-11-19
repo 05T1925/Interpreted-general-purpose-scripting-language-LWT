@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "version_rationale": "S42 语言核心增强（dict/throw/finally/REPL）与 S43 确定性并发子语言（规范 §11）为新增语言特性，S44 为性能与可验证加速；按语义化版本属次版本升级。版本号由主窗口裁决（2026-11-08），执行窗口按裁决写入，不自行二选一。",
   "blackbox_cases": 401,
-  "unittest_count": 776,
+  "unittest_count": 794,
   "ppt_pages": 21,
   "ppt_sha256": "76e4ea39748a8c47839f31335f7a981e4dbb8ee19314163f602c470dbcdfc5a2",
   "ppt_chart_points": 12,
@@ -88,7 +88,7 @@
   },
   "last_verified_utc": "2026-11-16T16:29:44Z",
   "notes": [
-    "unittest_count 为 S57 实测 776（S55/v0.3.0 的 758 + 检查器与 LSP 回归 4 + 打包守卫回归 1 + 金矿争夺 13）；S55、S56 报告与 CHANGELOG 0.3.0 段保留 758 作为 v0.3.0 冻结快照。",
+    "unittest_count 为 S57 实测 794（S55/v0.3.0 的 758 + 检查器与 LSP 回归 4 + 打包守卫回归 1 + 金矿争夺 21 + 栈对齐工具 10）；S55、S56 报告与 CHANGELOG 0.3.0 段保留 758 作为 v0.3.0 冻结快照。",
     "ppt_pages / ppt_sha256 为 S48 最终 PPT（20→21 页，新增「指南消融与现场可质询验收」；旧第 10 页原生图表 12 数值点未变）。",
     "protected_paths 为 S10/S11/S28/S29/S37-S44 固定证据与既有应用源码，S45 只读。",
     "S46 的模型检查 corpus 在 tests/concurrency-model/，不属于 tests/cases 的 400 项黑盒；模型检查证据在 reports/s46-concurrency-model/。",

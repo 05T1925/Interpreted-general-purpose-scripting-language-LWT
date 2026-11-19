@@ -8,10 +8,13 @@
 
 ### Added
 
-- LWT 金矿争夺 `app/lwt_gold/`：最多 4 个机器人各自是一个 `spawn` 出来的 LWT 任务，裁判只通过通道与它们通信。默认的 barrier 结算先收齐每帧全部回复再同时结算，任何调度下 stdout 逐字节一致；eager 结算是故意保留的竞态对照组。机器人有各自的错误边界（崩溃退赛、比赛继续）和冲突后随机退避（不活锁）。规则另有 LWT 原生自测 27 项。Python 只读协议并绘图：`python -m app.lwt_gold play|prove|view`（S57，[报告](docs/s57-gold-rush.md)、[确定性证据](reports/s57-gold-rush/determinism.md)）。
+- LWT 金矿争夺 `app/lwt_gold/`：最多 4 个机器人各自是一个 `spawn` 出来的 LWT 任务，裁判只通过通道与它们通信。默认的 barrier 结算先收齐每帧全部回复再同时结算，任何调度下 stdout 逐字节一致；eager 结算是故意保留的竞态对照组。机器人有各自的错误边界（崩溃退赛、比赛继续）和冲突后随机退避（不活锁）。规则另有 LWT 原生自测 27 项。无任务的 inline 顺序参照除模式名外与 barrier 逐字节相同；支持一名人类玩家（主任务读 stdin）与存档逐字节复盘 `verify`；有界模型检查在 4 帧配置下穷举 485 种调度，barrier 无违反。Python 只读协议并绘图：`python -m app.lwt_gold play|verify|prove|view`（S57，[报告](docs/s57-gold-rush.md)、[确定性证据](reports/s57-gold-rush/determinism.md)）。
+- 栈对齐扫描 `tools/align_sweep.py`：在 CPython 帧数据栈的一个 16 KiB 块周期内按垫栈深度测 LWT 程序的纯执行，报告“最好对齐”耗时与最大/最小比，可用 `--rev` 测历史版本、`--python` 换解释器、`--compare` 对比（S57，[报告 §6](docs/s57-gold-rush.md)、[证据](reports/s57-align/)）。
 
 ### Changed
 
+- **S44 性能数字勘误**：0.3.0 记录的纯执行 1.45–2.99×（1.454× / 1.552× / 2.992×）是在 CPython 3.13.7 的单一栈对齐位置测得的；该版本跨 16 KiB 帧数据栈块的热调用每次都分配并释放整块（上游 [gh-142183](https://github.com/python/cpython/issues/142183)，3.13.13 修复），同一程序会因栈深差 4–7 倍。控制对齐后为 1.29× / 1.32× / 1.37×，“≥15%”门槛仍满足（S57，[报告 §6](docs/s57-gold-rush.md)）。
+- 模型检查器 `tools/model_check_concurrency.py` 的模型文件可带 `program_args`，新增 `--model` 指定模型；证据里的重放命令改写为 `python` 与仓库相对路径，不再记录本机解释器与绝对路径（S57）。
 - 答辩断言 `fresh-clone` 的期望黑盒数改为读取 manifest：原先写死 400，S54 黑盒增至 401 后它一直输出 MISS。自检的探针步骤与离线证据台改为优先读取 `reports/s56-hotfix/`，并显示记录路径与生成时间，旧记录不再冒充当天的通过。属于测试与工具问题，不是产品缺陷（S56.1，[发布报告 §8](docs/s56-release.md)）。
 - 打包工具的守卫改用 bundle 自带的 `HEAD` 核对最终提交，不再写死 `refs/heads/main`。原写法在功能分支和标签检出下必然判“包落后”，正是 `v0.3.0` 标签那一次四格 CI 全红的根因（S57，[报告 §5](docs/s57-gold-rush.md)）。
 
@@ -32,7 +35,7 @@
 
 ### Changed
 
-- 启动惰性化：`--help` 1.256×、`hello` 1.224×；热路径纯执行在 N=5000 三类负载上 1.45–2.99×，任何负载无回归（S44，[性能报告](docs/s44-performance.md)、[优化台账](docs/s44-optimization-ledger.md)）。
+- 启动惰性化：`--help` 1.256×、`hello` 1.224×；热路径纯执行在 N=5000 三类负载上 1.45–2.99×（S57 勘误：控制栈对齐后 1.29–1.37×，见 Unreleased），任何负载无回归（S44，[性能报告](docs/s44-performance.md)、[优化台账](docs/s44-optimization-ledger.md)）。
 - 黑盒用例 287 → 401；最后一项 `dict-display-insertion-order` 闭环了 S53 变异探针暴露的 dict 键序盲区（S54，[收口报告](docs/s54-closeout.md)）。
 - 测试与工具链（不是产品缺陷，因此不列入 Fixed）：单命令 unittest 的失败运行另存，不再覆盖上一次成功证据（S53）；新克隆校验改为读取被克隆仓库 manifest 中的黑盒期望数（S54）。
 

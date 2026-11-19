@@ -1,7 +1,7 @@
 # LWT 答辩逐页讲稿（21 页，S49）
 
 > 用途：现场答辩的逐页口播、追问应答与证据复算入口。**这是本地彩排脚本，不是教师线下验收**；验收是否通过由教师现场判定。
-> 唯一数字来源：`docs/delivery-manifest.json`（当前 0.3.0 / 401 黑盒 / 776 unittest / 21 页；v0.3.0 发布当时为 758，新增 18 项来自 S57 功能分支）。页码与断言映射的机器可读版本见 [`defense-pages.json`](defense-pages.json)，证据台见 [`defense-index.html`](defense-index.html)。
+> 唯一数字来源：`docs/delivery-manifest.json`（当前 0.3.0 / 401 黑盒 / 794 unittest / 21 页；v0.3.0 发布当时为 758，新增 36 项来自 S57 功能分支）。页码与断言映射的机器可读版本见 [`defense-pages.json`](defense-pages.json)，证据台见 [`defense-index.html`](defense-index.html)。
 > 标记：**现场跑** = 该页命令必须在现场真实执行；**只展示** = 打开已提交证据，不假装现场重跑；**口播** = 无命令。
 > 时间盒：满时约 14 分钟；若限 8 分钟，跳过 9/13/15/19 四张（只讲 17 张），并在第 21 张补一句“细节在证据台”。
 
@@ -31,7 +31,7 @@
 | 14 | S43：调度、轨迹与三态证据 | 三种状态：found（200 种子找到两类交错）、absent（200 种子未出现）、tampered（三处篡改均 exit 4）。 | Q：轨迹能伪造吗？ A：轨迹带源码摘要绑定，篡改即拒绝；旧 trace 因 CRLF 入库，改用现场记录→重放 round-trip。 | `replay` | `python tools/run_defense_probe.py --claim replay`；降级：`reports/s42-schedules/` | **现场跑** |
 | 15 | S43：应用与性能实验 | 并发日志应用 4 组 fixture 与串行逐字节等价；性能实验给 Amdahl 上限，不宣称加速。 | Q：那并发有什么用？ A：结构化并发 + 确定性 + 可回放，工程上可验证，而不是拿核数换速度。 | `diff-eq` | `python tools/run_defense_probe.py --claim diff-eq`；降级：`reports/concurrency-performance.md` | **现场跑** |
 | 16 | S44：启动与热路径为什么能更快 | 启动惰性化：非 spawn 程序不加载并发模块；热路径减少分派与临时对象。启动 1.256×/1.224×。 | Q：为什么端到端还是慢？ A：解释器分派、对象分配与包导入是结构性成本，局部优化只能削一部分。 | `no-concurrency` `s44-startup` | `python tools/run_defense_probe.py --claim s44-startup`；降级：`reports/s44-performance/` | **现场跑** |
-| 17 | S44：分层证据与诚实口径 | 纯执行 N=5000 是 1.454×/1.552×/2.992×；与端到端分列，不混口径。 | Q：2.992× 是不是挑出来的？ A：三负载全列，dict_counts 最高，arithmetic 最低，都写进报告。 | `s44-exec` `compare-perf` | `python tools/compare_perf.py`；降级：`reports/s44-performance/` | 只展示 |
+| 17 | S44：分层证据与诚实口径 | **PPT 写的 1.454×/1.552×/2.992× 须口头更正**：那是在 CPython 3.13.7 的单一栈对齐位置测得的；S57 用 `tools/align_sweep.py` 控制对齐后为 1.29×/1.32×/1.37×（3.13.15 上 1.29×/1.34×/1.38×），“≥15%”门槛仍满足。与端到端分列，不混口径。 | Q：2.992× 是不是挑出来的？ A：不是挑的，是测错了——S57 发现 3.13.13 之前的 CPython 帧数据栈按 16 KiB 分块、跨块的热调用每次都分配和释放整块（上游 gh-142183），同一程序可因栈深差 4–7 倍；控制对齐后三负载都是约 1.3×。见 [S57 报告 §6](s57-gold-rush.md)。 | `s44-exec` `compare-perf` | `python tools/compare_perf.py`；降级：`reports/s44-performance/` | 只展示 |
 | 18 | S45：八项交付物到证据与一条命令 | 八项交付物各有入口命令与证据；一条自检命令把 Git、保护路径、完整性、黑盒、确定性、性能门槛、文档一致性、PPT 全跑一遍。 | Q：自检能造假吗？ A：每步记录真实退出码与输出到 JSON；任一步 FAIL 就整体 FAIL，不写“基本通过”。 | `unittest` `integrity` | `python tools/run_acceptance_selfcheck.py`（约 8 分钟）；降级：`reports/s48-defense/selfcheck/` | **现场跑** |
 | 19 | S46：有界调度探索抓出抽样漏掉的缺陷 | 工具枚举调度点、按前缀重跑、分类结果；clean corpus 0 违反，mutant 注入后 4 违反且最小前缀为空。 | Q：这是形式化证明吗？ A：不是，是有界探索；预算耗尽写 BUDGET_EXHAUSTED，不写 PASS。 | `s46-clean` `s46-mutant` | `python tools/run_defense_probe.py --claim s46-mutant`；降级：`reports/s46-concurrency-model/` | 只展示 |
 | 20 | S47：教师入口与一键提交包 | `SUBMISSION.md` 是教师入口；包由 `build_submission.py` 生成，索引记录 bundle 截止 SHA 与允许的差异白名单。 | Q：bundle 里有没有最终提交？ A：自引用做不到；索引显式声明 X、Y 与白名单，并断言 `X..Y` 只含白名单文件。 | `bundle-index` `fresh-clone` | `python tools/run_defense_probe.py --claim bundle-index`；降级：`reports/s48-defense/package-index.json` | **现场跑** |

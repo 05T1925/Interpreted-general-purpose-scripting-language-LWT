@@ -44,7 +44,7 @@
 | 课程抓手 / 任务书 | 仓库位置 | 本轮检查方式 | 状态 |
 |---|---|---|---|
 | 启动惰性化 P0-1/P0-2 | `lwt/_sched_support.py`、`lwt/{runtime,cli,modules,concurrency}.py` | `tests/test_startup.py` 10 项：非 spawn 无 `lwt.concurrency`、spawn 仍工作、三开关/REPL 不回归；`--help` 1.256×、hello 1.224× | 执行实现完成，待复核 |
-| 热路径 P0-3/P0-4 | `lwt/runtime.py`、`lwt/parser.py`、[`lwt/_decimal.py`](../lwt/_decimal.py) | `tests/test_dispatch_completeness.py` 9 项；纯执行 N=5000 1.454×/1.552×/2.992×；6000 位整数精度 | 执行实现完成 |
+| 热路径 P0-3/P0-4 | `lwt/runtime.py`、`lwt/parser.py`、[`lwt/_decimal.py`](../lwt/_decimal.py) | `tests/test_dispatch_completeness.py` 9 项；纯执行 N=5000 1.454×/1.552×/2.992×（S57 勘误：控制栈对齐后 1.29×/1.32×/1.37×，见 [S57 报告 §6](s57-gold-rush.md)）；6000 位整数精度 | 执行实现完成 |
 | 局部优化 P1 | [优化台账](s44-optimization-ledger.md) | P1-2 <2% 已回滚零残留；P1-4 保留；P1-1/P1-3 未做理由在台账 | 执行实现完成 |
 | S11-v2 分层基准 | [`reports/s44-performance/benchmark-v2.md`](../reports/s44-performance/benchmark-v2.md)、`tools/benchmark_v2.py` | 126 次 oracle 全通过；端到端/纯执行分列；旧 S11 数据零改动 | 执行实现完成 |
 | 门槛判定与覆盖闭环 | `tools/compare_perf.py`、`tools/check_project_integrity.py --require-all-referenced`、[矩阵](test-matrix.md) §4.5.3 | `compare_perf` 全 PASS；`referenced_cases=400/400; unreferenced=0` | 执行实现完成 |
@@ -231,12 +231,15 @@
 
 | 交付项 | 仓库位置 | 本轮检查方式 | 状态 |
 |---|---|---|---|
-| 并发游戏 | `app/lwt_gold/`（`gold.lwt` 250 / `rules.lwt` 178 / `bots.lwt` 163 有效行） | 每个机器人一个 `spawn` 任务；barrier 8 种交错 1 种输出、eager 8 种输出 5 种比分；见证重放逐字节一致、篡改拒绝退出 4 | 完成 |
+| 并发游戏 | `app/lwt_gold/`（`gold.lwt` 314 / `rules.lwt` 178 / `bots.lwt` 172 有效行） | 每个机器人一个 `spawn` 任务；barrier 8 种交错 1 种输出、eager 8 种输出 3 种比分；见证重放逐字节一致、篡改拒绝退出 4 | 完成 |
+| 顺序参照与人类玩家 | `gold.lwt --mode inline`、`human` 玩家、`python -m app.lwt_gold verify` | inline 零调度决策且除模式名外与 barrier 逐字节相同；人类输入三种模式一致；存档复盘逐字节一致、改分拒绝（`verify` 只证自洽，不证输入真伪） | 完成 |
+| 有界模型检查 | `app/lwt_gold/model/`、`reports/s57-gold-rush/model-check-*` | duel、2 机器人、4 帧：barrier 穷举 485 次 COMPLETE、1 种结果、0 违反；eager 1535 次、44 种结果，见证可重放 | 完成 |
+| 栈对齐测量与 S44 勘误 | `tools/align_sweep.py`、`reports/s57-align/` | CPython 3.13.7 帧数据栈分块（gh-142183）使同一程序因栈深差 4–7 倍；控制对齐后 S44 纯执行为 1.29×/1.32×/1.37×（报告值 1.454×/1.552×/2.992×）；3.13.15 与 3.10.21 对照 | 完成 |
 | LWT 原生规则自测 | `app/lwt_gold/rules_selftest.lwt` | `python -m lwt app/lwt_gold/rules_selftest.lwt` → 27/27 | 完成 |
 | 工具链缺陷 | `lwt/analyzer.py`、`lwt/language_service.py`、`lwt/modules.py` | `--check`/LSP 遇 `spawn m.f(...)` 抛 traceback；LSP 14/24 个内置无悬停文本致 `KeyError`；先红后绿的回归 4 项 | 已修复 |
 | 打包守卫 | `tools/build_submission.py` | 守卫改用 bundle 的 `HEAD` 核对最终提交；原先读 `refs/heads/main`，在功能分支与标签检出（v0.3.0 标签 CI 变红的根因）下必然判“包落后”；回归 1 项覆盖两种检出 | 已修复 |
-| 当前计数 | `docs/delivery-manifest.json` | **401 黑盒 / 776 unittest / 21 页**；758→776 = 检查器/LSP 回归 4 + 打包守卫 1 + 金矿争夺 13 | 已同步 |
-| PPT | `slides/LWT介绍.pptx` | 未改：第 18、21 页仍是 v0.3.0 的 758，且无金矿争夺页 | 待本人决定 |
+| 当前计数 | `docs/delivery-manifest.json` | **401 黑盒 / 794 unittest / 21 页**；758→794 = 检查器/LSP 回归 4 + 打包守卫 1 + 金矿争夺 21 + 栈对齐工具 10 | 已同步 |
+| PPT | `slides/LWT介绍.pptx` | 未改：第 17 页仍写 S44 的 2.992×（已勘误）；第 18、21 页仍是 v0.3.0 的 758；无金矿争夺页 | 待本人决定 |
 | 观战器目视 | `python -m app.lwt_gold view` | 仅控件几何检查与 Tk 自动化测试；人眼未看 | 未验证 |
 | 现场人工 GUI A–E | 无 | 仍不执行；保持 `REGISTERED 0/5`、`NOT_RUN` | 未验证 |
 

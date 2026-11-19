@@ -283,17 +283,19 @@ Tk 只读查看器的“加载见证目录”按钮可显式选择本地 S41 结
 
 ## S57 LWT 金矿争夺：语言内并发的多机器人游戏
 
-最多 4 个机器人在网格上抢金块（背包 3，回自家基地才入账，每 4 帧补一块金）。**每个机器人是一个 `spawn bots.run(...)` 出来的 LWT 任务**，裁判 `gold.lwt` 只通过通道与它们通信；规则库 `rules.lwt` 与机器人库 `bots.lwt` 是只含函数的模块。默认 barrier 结算先收齐一帧内全部回复再同时结算，因此任何 `--schedule` 下 stdout 逐字节一致；`--mode eager` 收到即结算，是故意保留的竞态对照组。
+最多 4 个机器人在网格上抢金块（背包 3，回自家基地才入账，每 4 帧补一块金）。**每个机器人是一个 `spawn bots.run(...)` 出来的 LWT 任务**，裁判 `gold.lwt` 只通过通道与它们通信；规则库 `rules.lwt` 与机器人库 `bots.lwt` 是只含函数的模块。默认 barrier 结算先收齐一帧内全部回复再同时结算，因此任何 `--schedule` 下 stdout 逐字节一致；`--mode eager` 收到即结算，是故意保留的竞态对照组；`--mode inline` 不创建任务、按 id 顺序直接调用机器人，是顺序参照（除模式名外与 barrier 逐字节相同）。玩家 `human` 由主任务每帧从 stdin 读一行 `U/R/D/L/S`。
 
 ```text
 python -m lwt app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40
 python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40 --mode eager
 python -m lwt app/lwt_gold/rules_selftest.lwt
 python -m app.lwt_gold play --bots bfs,faulty,wander,greedy --ticks 30
+python -m app.lwt_gold play --bots human,bfs --ticks 8 --moves RRDDLLSS --save match.gold
+python -m app.lwt_gold verify match.gold
 python -m app.lwt_gold prove --ticks 60 --out 新目录
 python -m app.lwt_gold view
 ```
 
-参数：`MAP [--bots LIST] [--ticks 1..400] [--seed N] [--mode barrier|eager]`，机器人可选 `bfs`、`greedy`、`wander`、`faulty`（第 13 帧起故意读越界，用来演示崩溃隔离）。错误参数以 usage 诊断退出 3，无 traceback。stdout 是逐行协议（`GOLD`/`ROW`/`BOT`/`TICK`/`CRASH`/`END`/`TASKS`，格式见 `gold.lwt` 文件头）；Python 包 `app.lwt_gold` 只读协议、校验并绘图，不复算任何规则。证据与限制见 [S57 报告](../docs/s57-gold-rush.md) 与 [确定性证据](../reports/s57-gold-rush/determinism.md)。
+参数：`MAP [--bots LIST] [--ticks 1..400] [--seed N] [--mode barrier|eager|inline]`，玩家可选 `bfs`、`greedy`、`wander`、`faulty`（第 13 帧起故意读越界，用来演示崩溃隔离）与至多一个 `human`。`verify` 用存档里的地图、阵容与人类输入重跑裁判并逐字节比对，证明记录与规则自洽，不证明输入真伪；eager 存档依赖调度，拒绝复盘。计时不要用单次墙钟（见 [S57 报告 §6](../docs/s57-gold-rush.md)），用 `python tools/align_sweep.py`。错误参数以 usage 诊断退出 3，无 traceback。stdout 是逐行协议（`GOLD`/`ROW`/`BOT`/`TICK`/`CRASH`/`END`/`TASKS`，格式见 `gold.lwt` 文件头）；Python 包 `app.lwt_gold` 只读协议、校验并绘图，不复算任何规则。证据与限制见 [S57 报告](../docs/s57-gold-rush.md) 与 [确定性证据](../reports/s57-gold-rush/determinism.md)。
 
 S12 候选的 5–8 分钟系统演示与无 GUI 命令见[演示脚本](../docs/demo-script.md)，八项提交物与现场尚待确认的操作见[最终验收清单](../docs/final-acceptance-checklist.md)。
