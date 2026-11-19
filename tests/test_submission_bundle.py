@@ -100,6 +100,55 @@ class BuildPackageTests(unittest.TestCase):
         self.assertEqual(before, after, "build must not modify protected evidence")
 
 
+class BundleTipTests(unittest.TestCase):
+    def test_bundle_tip_is_head_on_a_branch_and_on_a_detached_tag(self) -> None:
+        """S56/S57: the guard read refs/heads/main as "the packaged tip".
+
+        That failed the v0.3.0 tag run on CI (no local branches at all) and
+        every build on a feature branch (main is an older commit). The tip
+        is the bundle's HEAD entry, which `--branches --tags HEAD` always adds.
+        """
+
+        def git(repo: Path, *args: str) -> str:
+            return subprocess.run(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                cwd=repo, capture_output=True, text=True, check=True,
+            ).stdout.strip()
+
+        with tempfile.TemporaryDirectory(prefix="lwt-bundle-tip-") as folder:
+            repo = Path(folder) / "repo"
+            repo.mkdir()
+            git(repo, "init", "-q", "-b", "main")
+            (repo / "a.txt").write_text("a\n", encoding="utf-8")
+            git(repo, "add", "a.txt")
+            git(repo, "commit", "-q", "-m", "a")
+            main_sha = git(repo, "rev-parse", "HEAD")
+            git(repo, "switch", "-q", "-c", "feature")
+            (repo / "b.txt").write_text("b\n", encoding="utf-8")
+            git(repo, "add", "b.txt")
+            git(repo, "commit", "-q", "-m", "b")
+            git(repo, "tag", "-a", "v1", "-m", "v1")
+            feature_sha = git(repo, "rev-parse", "HEAD")
+
+            def heads(name: str) -> str:
+                bundle = Path(folder) / name
+                git(repo, "bundle", "create", str(bundle), "--branches", "--tags", "HEAD")
+                return git(repo, "bundle", "list-heads", str(bundle))
+
+            on_feature = heads("feature.bundle")
+            self.assertEqual(build_submission._bundle_tip_sha(on_feature), feature_sha)
+            self.assertEqual(build_submission._bundle_main_sha(on_feature), main_sha)
+
+            git(repo, "switch", "-q", "--detach", "v1")
+            git(repo, "branch", "-q", "-D", "main", "feature")
+            on_tag = heads("tag.bundle")
+            self.assertEqual(build_submission._bundle_tip_sha(on_tag), feature_sha)
+            self.assertIsNone(build_submission._bundle_main_sha(on_tag))
+
+        legacy = "0123abc refs/heads/main\n"
+        self.assertEqual(build_submission._bundle_tip_sha(legacy), "0123abc")
+
+
 class FreshCloneHelperTests(unittest.TestCase):
     def test_blackbox_parser(self) -> None:
         parsed = verify_fresh_clone._blackbox_counts(

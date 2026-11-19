@@ -205,14 +205,33 @@ def _git_rev(rev: str = "HEAD") -> str:
     return _run(["git", "rev-parse", rev]).get("stdout", "").strip()
 
 
-def _bundle_main_sha(list_heads_stdout: str) -> str | None:
-    """Return the SHA recorded for refs/heads/main in ``git bundle list-heads``."""
+def _bundle_ref(list_heads_stdout: str, ref: str) -> str | None:
+    """Return the SHA recorded for ``ref`` in ``git bundle list-heads``."""
 
     for line in list_heads_stdout.splitlines():
         parts = line.split()
-        if len(parts) == 2 and parts[1] == "refs/heads/main":
+        if len(parts) == 2 and parts[1] == ref:
             return parts[0]
     return None
+
+
+def _bundle_main_sha(list_heads_stdout: str) -> str | None:
+    """Return the SHA recorded for refs/heads/main (informational only)."""
+
+    return _bundle_ref(list_heads_stdout, "refs/heads/main")
+
+
+def _bundle_tip_sha(list_heads_stdout: str) -> str | None:
+    """The commit the bundle was cut at: its ``HEAD`` entry.
+
+    The bundle is created with ``--branches --tags HEAD``, so HEAD is always
+    listed, also on a detached tag checkout (no refs/heads at all) and on a
+    feature branch (refs/heads/main is then an older commit). S56/S57: the
+    guard used to compare refs/heads/main with the final tip and failed in
+    both situations - the v0.3.0 tag run on CI and every non-main branch.
+    """
+
+    return _bundle_ref(list_heads_stdout, "HEAD") or _bundle_main_sha(list_heads_stdout)
 
 
 def _package_index(
@@ -377,12 +396,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_bundle:
         bundle_info = _bundle(out_dir)
         record["bundle"] = bundle_info
-        bundle_main = _bundle_main_sha(bundle_info["list_heads"]["stdout"])
-        record["bundle_main_sha"] = bundle_main
-        if bundle_main != final_tip:
-            lag = _run(["git", "log", "--oneline", f"{bundle_main}..{final_tip}"])
+        heads = bundle_info["list_heads"]["stdout"]
+        bundle_tip = _bundle_tip_sha(heads)
+        record["bundle_tip_sha"] = bundle_tip
+        record["bundle_main_sha"] = _bundle_main_sha(heads)
+        if bundle_tip != final_tip:
+            lag = _run(["git", "log", "--oneline", f"{bundle_tip}..{final_tip}"]) if bundle_tip else {"stdout": ""}
             print(
-                f"build_submission: REF LAG: bundle main {bundle_main} != final tip {final_tip}\n"
+                f"build_submission: REF LAG: bundle HEAD {bundle_tip} != final tip {final_tip}\n"
                 + lag["stdout"],
                 file=sys.stderr,
             )
@@ -409,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
             "bundle": (bundle_info or {}).get("bundle"),
             "bundle_sha256": (bundle_info or {}).get("bundle_sha256"),
             "bundle_main_sha": record.get("bundle_main_sha"),
+            "bundle_tip_sha": record.get("bundle_tip_sha"),
             "final_tip_sha": final_tip,
             "package_index": args.package_index,
             "zip": (record.get("zip") or {}).get("zip"),
@@ -427,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
         index_path.parent.mkdir(parents=True, exist_ok=True)
         document = _package_index(
             out_dir,
-            bundle_ref_sha=record.get("bundle_main_sha") or final_tip,
+            bundle_ref_sha=record.get("bundle_tip_sha") or final_tip,
             final_tip_sha=final_tip,
             bundle_sha256=(bundle_info or {}).get("bundle_sha256"),
             zip_sha256=(record.get("zip") or {}).get("zip_sha256"),
