@@ -1,0 +1,284 @@
+# app/lwt_gold/rules.lwt - LWT Gold Rush rule library (S57).
+#
+# Library module: functions only (spec section 9). Cells are integers
+# y * w + x; walls and gold are boolean arrays of length w * h. The referee
+# owns the World record and passes it in; this module reads and updates its
+# fields but never builds a record (modules cannot construct records).
+#
+# Every function that decides a tick outcome is symmetric in bot ids, so the
+# result does not depend on which bot task happened to reply first.
+
+fn dirs() {
+    return ["U", "R", "D", "L"];
+}
+
+fn dir_dx(d) {
+    when (d == "L") {
+        return -1;
+    }
+    when (d == "R") {
+        return 1;
+    }
+    return 0;
+}
+
+fn dir_dy(d) {
+    when (d == "U") {
+        return -1;
+    }
+    when (d == "D") {
+        return 1;
+    }
+    return 0;
+}
+
+fn is_move(d) {
+    return d == "U" or d == "D" or d == "L" or d == "R" or d == "S";
+}
+
+fn glyphs() {
+    return ["#", ".", "$", "A", "B", "C", "D"];
+}
+
+fn base_letters() {
+    return ["A", "B", "C", "D"];
+}
+
+fn letter_slot(glyph) {
+    let letters = base_letters();
+    let i = 0;
+    while (i < len(letters)) {
+        when (letters[i] == glyph) {
+            return i;
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+# LWT strings cannot be indexed. A row is decoded by splitting it on each
+# single-character glyph and walking the lengths of the pieces in between;
+# the glyph count must add up to the row width, otherwise a glyph is unknown.
+fn decode_row(row, number) {
+    let width = len(row);
+    let out = [];
+    let i = 0;
+    while (i < width) {
+        push(out, "?");
+        i = i + 1;
+    }
+    let seen = 0;
+    each (glyph in glyphs()) {
+        let pieces = split(row, glyph);
+        let pos = 0;
+        let k = 0;
+        while (k < len(pieces) - 1) {
+            pos = pos + len(pieces[k]);
+            out[pos] = glyph;
+            pos = pos + 1;
+            seen = seen + 1;
+            k = k + 1;
+        }
+    }
+    when (seen != width) {
+        fail("map row " + str(number) + ": unknown glyph (allowed: # . $ A B C D)");
+    }
+    return out;
+}
+
+fn parse_map(text) {
+    let rows = [];
+    each (line in split(text, "\n")) {
+        let row = trim(line);
+        when (row != "") {
+            push(rows, row);
+        }
+    }
+    when (len(rows) < 3) {
+        fail("map: need at least 3 non-empty rows");
+    }
+    let w = len(rows[0]);
+    let h = len(rows);
+    let wall = [];
+    let gold = [];
+    let bases = [-1, -1, -1, -1];
+    let y = 0;
+    each (row in rows) {
+        when (len(row) != w) {
+            fail("map row " + str(y + 1) + ": width " + str(len(row)) + " differs from " + str(w));
+        }
+        let x = 0;
+        each (glyph in decode_row(row, y + 1)) {
+            push(wall, glyph == "#");
+            push(gold, glyph == "$");
+            let slot = letter_slot(glyph);
+            when (slot >= 0) {
+                when (bases[slot] != -1) {
+                    fail("map: base " + glyph + " appears twice");
+                }
+                bases[slot] = y * w + x;
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    return dict{"w": w, "h": h, "rows": rows, "wall": wall, "gold": gold, "bases": bases};
+}
+
+# Where a single step from `cell` in direction `d` lands. Walls, the board
+# edge and anything that is not U/R/D/L keep the bot where it is.
+fn propose(w, h, wall, cell, d) {
+    let x = cell % w + dir_dx(d);
+    let y = cell / w + dir_dy(d);
+    when (x < 0 or y < 0 or x >= w or y >= h) {
+        return cell;
+    }
+    let next = y * w + x;
+    when (wall[next]) {
+        return cell;
+    }
+    return next;
+}
+
+# Simultaneous-move resolution. Rules, applied until nothing changes:
+#   1. a cell claimed by two or more bots: every mover into it stays put
+#      (a bot that stays claims its own cell, so nobody walks into it);
+#   2. a head-on swap (A -> B's cell and B -> A's cell): both stay.
+# Following a bot that moves away is allowed, and so is a rotation of three
+# or more bots. Each pass only turns movers into stayers, so the loop ends
+# after at most len(pos) + 1 passes, and the final targets are pairwise
+# distinct. Nothing here looks at the order in which replies arrived.
+fn resolve(w, h, wall, pos, moves) {
+    let n = len(pos);
+    let target = [];
+    let i = 0;
+    while (i < n) {
+        push(target, propose(w, h, wall, pos[i], moves[i]));
+        i = i + 1;
+    }
+    let changed = true;
+    while (changed) {
+        changed = false;
+        let claims = dict{};
+        each (cell in target) {
+            put(claims, cell, get(claims, cell, 0) + 1);
+        }
+        i = 0;
+        while (i < n) {
+            when (target[i] != pos[i] and claims[target[i]] > 1) {
+                target[i] = pos[i];
+                changed = true;
+            }
+            i = i + 1;
+        }
+        i = 0;
+        while (i < n) {
+            let j = i + 1;
+            while (j < n) {
+                let both_move = target[i] != pos[i] and target[j] != pos[j];
+                when (both_move and target[i] == pos[j] and target[j] == pos[i]) {
+                    target[i] = pos[i];
+                    target[j] = pos[j];
+                    changed = true;
+                }
+                j = j + 1;
+            }
+            i = i + 1;
+        }
+    }
+    return target;
+}
+
+fn occupied(world, cell) {
+    each (at in world.pos) {
+        when (at == cell) {
+            return true;
+        }
+    }
+    return false;
+}
+
+fn is_base(world, cell) {
+    each (at in world.base) {
+        when (at == cell) {
+            return true;
+        }
+    }
+    return false;
+}
+
+# Pick up one nugget if there is room, then bank everything at the own base.
+fn settle(world, id, events) {
+    let cell = world.pos[id];
+    when (world.gold[cell] and world.carry[id] < world.cap) {
+        world.gold[cell] = false;
+        world.carry[id] = world.carry[id] + 1;
+        push(events, "pick:" + str(id));
+    }
+    when (cell == world.base[id] and world.carry[id] > 0) {
+        push(events, "bank:" + str(id) + ":" + str(world.carry[id]));
+        world.score[id] = world.score[id] + world.carry[id];
+        world.carry[id] = 0;
+    }
+}
+
+# Eager (deliberately racy) application: one bot at a time, in arrival order.
+fn step_one(world, id, d, events) {
+    let here = world.pos[id];
+    let next = propose(world.w, world.h, world.wall, here, d);
+    when (next != here and occupied(world, next)) {
+        next = here;
+    }
+    when (next == here and d != "S") {
+        push(events, "block:" + str(id));
+    }
+    world.pos[id] = next;
+    settle(world, id, events);
+}
+
+fn count_gold(world) {
+    let total = 0;
+    each (flag in world.gold) {
+        when (flag) {
+            total = total + 1;
+        }
+    }
+    return total;
+}
+
+fn gold_cells(world) {
+    let cells = [];
+    let cell = 0;
+    while (cell < len(world.gold)) {
+        when (world.gold[cell]) {
+            push(cells, cell);
+        }
+        cell = cell + 1;
+    }
+    return cells;
+}
+
+# 31-bit linear congruential generator; integers only, no bit operations.
+fn rng_next(state) {
+    return (state * 1103515245 + 12345) % 2147483648;
+}
+
+fn spawn_gold(world, events) {
+    let free = [];
+    let cell = 0;
+    while (cell < len(world.wall)) {
+        let open = not world.wall[cell] and not world.gold[cell];
+        when (open and not occupied(world, cell) and not is_base(world, cell)) {
+            push(free, cell);
+        }
+        cell = cell + 1;
+    }
+    when (len(free) == 0) {
+        return null;
+    }
+    world.rng = rng_next(world.rng);
+    let pick = free[(world.rng / 65536) % len(free)];
+    world.gold[pick] = true;
+    push(events, "gold:" + str(pick));
+    return pick;
+}

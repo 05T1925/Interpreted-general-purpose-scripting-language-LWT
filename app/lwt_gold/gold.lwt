@@ -1,0 +1,374 @@
+# app/lwt_gold/gold.lwt - LWT Gold Rush referee (S57). Entry program.
+#
+#   python -m lwt app/lwt_gold/gold.lwt -- MAP [--bots LIST] [--ticks N]
+#                                            [--seed N] [--mode barrier|eager]
+#
+# Up to four bots race for gold on a grid. Every bot is its own LWT task
+# (spawn bots.run); the referee talks to them only through channels.
+#
+# barrier (default): each tick the referee sends the tick number to every
+#   live bot, collects one reply per bot from that bot's own outbox in id
+#   order, and only then resolves all moves at once (rules.resolve). No bot
+#   ever sees a half-updated board, so stdout is byte-identical under every
+#   schedule (--schedule=fifo or random:SEED).
+# eager: all bots reply on one shared channel and the referee applies each
+#   move the moment it arrives. Later bots read a board that earlier moves
+#   already changed, so the outcome depends on the schedule. This mode is a
+#   deliberate race kept for the determinism demonstration.
+#
+# stdout protocol (one record per line, fields separated by "|"):
+#   GOLD|1|mode|w|h|bots|ticks|seed      ROW|<map row>      BOT|id|letter|name|base
+#   CRASH|tick|id|message
+#   TICK|t|moves|cells|carry|score|gold|events|order
+#   END|reason|t|scores|winners          TASKS|decisions per bot
+# Python only reads and draws these lines; it never recomputes a rule.
+
+import "rules.lwt" as rules;
+import "bots.lwt" as bots;
+
+record World {
+    w, h, rows, wall, gold, base, pos, carry, score, active, tick, cap, rng, names
+};
+
+record Options {
+    map_path, roster, ticks, seed, mode, respawn, gold_limit
+};
+
+fn usage(message) {
+    fail("usage: python -m lwt app/lwt_gold/gold.lwt -- MAP [--bots LIST] [--ticks N] [--seed N] [--mode barrier|eager]; " + message);
+}
+
+fn strategies() {
+    return ["greedy", "bfs", "wander", "faulty"];
+}
+
+fn known_strategy(name) {
+    each (known in strategies()) {
+        when (known == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+fn parse_count(text, low, high, flag) {
+    let value = 0;
+    attempt {
+        value = to_int(text);
+    } recover (problem) {
+        usage(flag + " needs a decimal integer, got '" + text + "'");
+    }
+    when (value < low or value > high) {
+        usage(flag + " must be in " + str(low) + ".." + str(high));
+    }
+    return value;
+}
+
+fn parse_roster(text) {
+    let names = split(text, ",");
+    when (len(names) > 4) {
+        usage("--bots takes at most 4 names");
+    }
+    each (name in names) {
+        when (not known_strategy(name)) {
+            usage("unknown bot '" + name + "' (greedy, bfs, wander, faulty)");
+        }
+    }
+    return names;
+}
+
+fn parse_options() {
+    let argv = args();
+    when (len(argv) == 0) {
+        usage("missing MAP");
+    }
+    let opts = Options{
+        map_path: argv[0], roster: ["bfs", "greedy", "wander", "greedy"],
+        ticks: 80, seed: 1, mode: "barrier", respawn: 4, gold_limit: 12
+    };
+    let seen = dict{};
+    let i = 1;
+    while (i < len(argv)) {
+        let flag = argv[i];
+        when (has(seen, flag)) {
+            usage("duplicate option " + flag);
+        }
+        when (i + 1 >= len(argv)) {
+            usage("missing value for " + flag);
+        }
+        put(seen, flag, true);
+        let value = argv[i + 1];
+        when (flag == "--bots") {
+            opts.roster = parse_roster(value);
+        } otherwise {
+            when (flag == "--ticks") {
+                opts.ticks = parse_count(value, 1, 400, flag);
+            } otherwise {
+                when (flag == "--seed") {
+                    opts.seed = parse_count(value, 0, 2147483647, flag);
+                } otherwise {
+                    when (flag == "--mode") {
+                        when (value != "barrier" and value != "eager") {
+                            usage("--mode must be barrier or eager");
+                        }
+                        opts.mode = value;
+                    } otherwise {
+                        usage("unknown option " + flag);
+                    }
+                }
+            }
+        }
+        i = i + 2;
+    }
+    return opts;
+}
+
+fn build_world(opts) {
+    let layout = rules.parse_map(read_text(opts.map_path));
+    let bases = layout["bases"];
+    let base = [];
+    let pos = [];
+    let carry = [];
+    let score = [];
+    let active = [];
+    let i = 0;
+    while (i < len(opts.roster)) {
+        when (bases[i] < 0) {
+            fail("map has no base " + rules.base_letters()[i] + " for bot " + str(i));
+        }
+        push(base, bases[i]);
+        push(pos, bases[i]);
+        push(carry, 0);
+        push(score, 0);
+        push(active, true);
+        i = i + 1;
+    }
+    return World{
+        w: layout["w"], h: layout["h"], rows: layout["rows"], wall: layout["wall"],
+        gold: layout["gold"], base: base, pos: pos, carry: carry, score: score,
+        active: active, tick: 0, cap: 3, rng: opts.seed, names: opts.roster
+    };
+}
+
+fn csv(items) {
+    when (len(items) == 0) {
+        return "-";
+    }
+    let out = "";
+    let first = true;
+    each (item in items) {
+        when (not first) {
+            out = out + ",";
+        }
+        out = out + str(item);
+        first = false;
+    }
+    return out;
+}
+
+# Keep one record per line and one field per "|" slot.
+fn clean(text) {
+    let out = "";
+    let first = true;
+    each (piece in split(text, "|")) {
+        when (not first) {
+            out = out + "/";
+        }
+        out = out + piece;
+        first = false;
+    }
+    return out;
+}
+
+fn count_active(world) {
+    let total = 0;
+    each (flag in world.active) {
+        when (flag) {
+            total = total + 1;
+        }
+    }
+    return total;
+}
+
+# Validate one bot reply. "X" means the bot's error boundary caught a fault:
+# the bot is retired (it stays on the board as an obstacle) and the match
+# goes on. A reply that is not a legal move is treated the same way.
+fn accept(world, reply, expected_id) {
+    let id = reply[0];
+    when (expected_id >= 0 and id != expected_id) {
+        fail("protocol: expected reply from bot " + str(expected_id) + ", got " + str(id));
+    }
+    let move = reply[1];
+    when (move == "X") {
+        world.active[id] = false;
+        emit "CRASH|" + str(world.tick) + "|" + str(id) + "|" + clean(reply[2]);
+        return "-";
+    }
+    when (not rules.is_move(move)) {
+        world.active[id] = false;
+        emit "CRASH|" + str(world.tick) + "|" + str(id) + "|illegal move '" + clean(str(move)) + "'";
+        return "-";
+    }
+    return move;
+}
+
+fn barrier_tick(world, inboxes, outboxes, events) {
+    let n = len(world.pos);
+    let i = 0;
+    while (i < n) {
+        when (world.active[i]) {
+            send(inboxes[i], world.tick);
+        }
+        i = i + 1;
+    }
+    let moves = [];
+    i = 0;
+    while (i < n) {
+        when (world.active[i]) {
+            push(moves, accept(world, receive(outboxes[i]), i));
+        } otherwise {
+            push(moves, "-");
+        }
+        i = i + 1;
+    }
+    # Barrier passed: every reply of this tick is in. Resolve all at once.
+    let target = rules.resolve(world.w, world.h, world.wall, world.pos, moves);
+    i = 0;
+    while (i < n) {
+        let move = moves[i];
+        when (target[i] == world.pos[i] and move != "S" and move != "-") {
+            push(events, "block:" + str(i));
+        }
+        world.pos[i] = target[i];
+        i = i + 1;
+    }
+    i = 0;
+    while (i < n) {
+        when (world.active[i]) {
+            rules.settle(world, i, events);
+        }
+        i = i + 1;
+    }
+    return moves;
+}
+
+fn eager_tick(world, inboxes, shared, events, order) {
+    let n = len(world.pos);
+    let moves = [];
+    let pending = 0;
+    let i = 0;
+    while (i < n) {
+        push(moves, "-");
+        when (world.active[i]) {
+            send(inboxes[i], world.tick);
+            pending = pending + 1;
+        }
+        i = i + 1;
+    }
+    while (pending > 0) {
+        let reply = receive(shared);
+        pending = pending - 1;
+        let id = reply[0];
+        let move = accept(world, reply, -1);
+        moves[id] = move;
+        push(order, id);
+        when (move != "-") {
+            rules.step_one(world, id, move, events);
+        }
+    }
+    return moves;
+}
+
+fn play(world, opts, inboxes, outboxes, shared) {
+    while (world.tick < opts.ticks) {
+        when (count_active(world) == 0) {
+            return "all-crashed";
+        }
+        world.tick = world.tick + 1;
+        let events = [];
+        let order = [];
+        let moves = [];
+        when (opts.mode == "barrier") {
+            moves = barrier_tick(world, inboxes, outboxes, events);
+        } otherwise {
+            moves = eager_tick(world, inboxes, shared, events, order);
+        }
+        when (world.tick % opts.respawn == 0 and rules.count_gold(world) < opts.gold_limit) {
+            rules.spawn_gold(world, events);
+        }
+        emit "TICK|" + str(world.tick) + "|" + csv(moves) + "|" + csv(world.pos) + "|"
+            + csv(world.carry) + "|" + csv(world.score) + "|" + csv(rules.gold_cells(world)) + "|"
+            + csv(events) + "|" + csv(order);
+    }
+    return "ticks";
+}
+
+fn winners(world) {
+    let best = -1;
+    each (value in world.score) {
+        when (value > best) {
+            best = value;
+        }
+    }
+    let ids = [];
+    let i = 0;
+    while (i < len(world.score)) {
+        when (world.score[i] == best) {
+            push(ids, i);
+        }
+        i = i + 1;
+    }
+    return ids;
+}
+
+let opts = parse_options();
+let world = build_world(opts);
+let n = len(opts.roster);
+
+emit "GOLD|1|" + opts.mode + "|" + str(world.w) + "|" + str(world.h) + "|" + str(n) + "|"
+    + str(opts.ticks) + "|" + str(opts.seed);
+each (row in world.rows) {
+    emit "ROW|" + row;
+}
+let b = 0;
+while (b < n) {
+    emit "BOT|" + str(b) + "|" + rules.base_letters()[b] + "|" + opts.roster[b] + "|" + str(world.base[b]);
+    b = b + 1;
+}
+
+let shared = channel();
+let inboxes = [];
+let outboxes = [];
+let tasks = [];
+b = 0;
+while (b < n) {
+    let inbox = channel();
+    let outbox = shared;
+    when (opts.mode == "barrier") {
+        outbox = channel();
+    }
+    push(inboxes, inbox);
+    push(outboxes, outbox);
+    push(tasks, spawn bots.run(b, opts.roster[b], world, inbox, outbox));
+    b = b + 1;
+}
+
+let reason = "ticks";
+attempt {
+    reason = play(world, opts, inboxes, outboxes, shared);
+} recover (problem) {
+    emit "FAULT|" + problem.category + "|" + clean(problem.message);
+    throw problem;
+} finally {
+    # Whatever happened, release every bot so no task is left blocked.
+    each (inbox in inboxes) {
+        close(inbox);
+    }
+}
+
+emit "END|" + reason + "|" + str(world.tick) + "|" + csv(world.score) + "|" + csv(winners(world));
+let decisions = [];
+each (task in tasks) {
+    push(decisions, join(task));
+}
+emit "TASKS|" + csv(decisions);

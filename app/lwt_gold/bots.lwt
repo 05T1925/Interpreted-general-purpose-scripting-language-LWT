@@ -1,0 +1,245 @@
+# app/lwt_gold/bots.lwt - LWT Gold Rush bot strategies (S57).
+#
+# Library module. Each bot runs `run` as its own LWT task (spawn bots.run):
+# it waits for a tick number on its inbox, reads the shared World, and replies
+# [id, move, detail] on its outbox. Bots never write the World; only the
+# referee does, and in barrier mode only after every reply of the tick is in.
+#
+# Error boundary: a strategy that raises (bug, bad index, throw) is caught by
+# the bot's own attempt/recover, reported as move "X" with the Error fields,
+# and the task ends. The match goes on without it; no deadlock, no traceback.
+
+import "rules.lwt" as rules;
+
+fn run(id, strategy, world, inbox, outbox) {
+    let memo = dict{"rng": 7919 * (id + 1) + 17, "decisions": 0, "last_pos": -1, "last_move": "S", "backoffs": 0};
+    let running = true;
+    while (running) {
+        let tick = receive(inbox);
+        when (tick == null) {
+            running = false;
+        } otherwise {
+            attempt {
+                let move = back_off(id, world, memo, decide(id, strategy, world, memo));
+                put(memo, "last_pos", world.pos[id]);
+                put(memo, "last_move", move);
+                send(outbox, [id, move, ""]);
+                put(memo, "decisions", memo["decisions"] + 1);
+            } recover (problem) {
+                let where = str(problem.source) + ":" + str(problem.line);
+                send(outbox, [id, "X", problem.category + ": " + problem.message + " (" + where + ")"]);
+                running = false;
+            }
+        }
+    }
+    return memo["decisions"];
+}
+
+# Simultaneous moves make two deterministic bots that want the same cell
+# block each other forever (both stay, both ask again). Like Ethernet after a
+# collision, a bot that asked to move but did not move backs off at random:
+# half the time it waits a tick, otherwise it tries another legal direction.
+# The coin flips come from the bot's own generator, so the match stays
+# reproducible and still does not depend on the task schedule.
+fn back_off(id, world, memo, move) {
+    let here = world.pos[id];
+    let stuck = memo["last_pos"] == here and memo["last_move"] != "S";
+    when (not stuck or move == "S") {
+        return move;
+    }
+    put(memo, "backoffs", memo["backoffs"] + 1);
+    let state = rules.rng_next(memo["rng"]);
+    put(memo, "rng", state);
+    when ((state / 65536) % 2 == 0) {
+        return "S";
+    }
+    let options = [];
+    each (d in rules.dirs()) {
+        when (d != move and rules.propose(world.w, world.h, world.wall, here, d) != here) {
+            push(options, d);
+        }
+    }
+    when (len(options) == 0) {
+        return "S";
+    }
+    return options[(state / 131072) % len(options)];
+}
+
+fn decide(id, strategy, world, memo) {
+    when (strategy == "greedy") {
+        return greedy(id, world);
+    }
+    when (strategy == "bfs") {
+        return bfs_move(id, world);
+    }
+    when (strategy == "wander") {
+        return wander(id, world, memo);
+    }
+    when (strategy == "faulty") {
+        return faulty(id, world);
+    }
+    throw error("BotConfig", "unknown strategy " + strategy);
+}
+
+fn manhattan(w, a, b) {
+    let dx = a % w - b % w;
+    let dy = a / w - b / w;
+    when (dx < 0) {
+        dx = 0 - dx;
+    }
+    when (dy < 0) {
+        dy = 0 - dy;
+    }
+    return dx + dy;
+}
+
+# Cells this bot wants to reach: gold while it has room, its base when full,
+# or its base when it still carries something and the board ran dry.
+fn goals(id, world) {
+    let home = [world.base[id]];
+    when (world.carry[id] >= world.cap) {
+        return home;
+    }
+    let gold = rules.gold_cells(world);
+    when (len(gold) == 0) {
+        when (world.carry[id] > 0) {
+            return home;
+        }
+        return [];
+    }
+    return gold;
+}
+
+fn nearest(w, from, cells) {
+    let best = -1;
+    let best_d = 0;
+    each (cell in cells) {
+        let d = manhattan(w, from, cell);
+        when (best < 0 or d < best_d) {
+            best = cell;
+            best_d = d;
+        }
+    }
+    return best;
+}
+
+# Greedy: step that shrinks the Manhattan distance to the nearest goal,
+# otherwise a sideways step that keeps it, otherwise stay. It ignores walls
+# beyond the next cell, which is exactly where it gets stuck.
+fn greedy(id, world) {
+    let here = world.pos[id];
+    let goal = nearest(world.w, here, goals(id, world));
+    when (goal < 0) {
+        return "S";
+    }
+    let now = manhattan(world.w, here, goal);
+    let sideways = "S";
+    each (d in rules.dirs()) {
+        let next = rules.propose(world.w, world.h, world.wall, here, d);
+        when (next != here) {
+            let after = manhattan(world.w, next, goal);
+            when (after < now) {
+                return d;
+            }
+            when (after == now and sideways == "S") {
+                sideways = d;
+            }
+        }
+    }
+    return sideways;
+}
+
+# BFS: shortest path around walls and around the other bots' current cells.
+# Once it carries two or more nuggets it heads home if home is nearer than
+# the closest gold. first[cell] remembers the first step of the path.
+fn bfs_move(id, world) {
+    let here = world.pos[id];
+    let targets = goals(id, world);
+    when (world.carry[id] >= 2 and len(targets) > 1) {
+        let home = world.base[id];
+        let gold = nearest(world.w, here, targets);
+        when (manhattan(world.w, here, home) < manhattan(world.w, here, gold)) {
+            targets = [home];
+        }
+    }
+    when (len(targets) == 0) {
+        return "S";
+    }
+    let size = world.w * world.h;
+    let is_goal = [];
+    let first = [];
+    let i = 0;
+    while (i < size) {
+        push(is_goal, false);
+        push(first, "");
+        i = i + 1;
+    }
+    each (cell in targets) {
+        is_goal[cell] = true;
+    }
+    let other = 0;
+    while (other < len(world.pos)) {
+        when (other != id) {
+            first[world.pos[other]] = "#";
+        }
+        other = other + 1;
+    }
+    first[here] = "*";
+    let queue = [here];
+    let head = 0;
+    let steps = rules.dirs();
+    while (head < len(queue)) {
+        let cell = queue[head];
+        head = head + 1;
+        when (cell != here and is_goal[cell]) {
+            return first[cell];
+        }
+        each (d in steps) {
+            let next = rules.propose(world.w, world.h, world.wall, cell, d);
+            when (next != cell and first[next] == "") {
+                when (cell == here) {
+                    first[next] = d;
+                } otherwise {
+                    first[next] = first[cell];
+                }
+                push(queue, next);
+            }
+        }
+    }
+    return "S";
+}
+
+# Wander: grab adjacent gold, head home greedily when full, otherwise take a
+# pseudo-random legal step. The generator state lives in the task's own memo.
+fn wander(id, world, memo) {
+    let here = world.pos[id];
+    when (world.carry[id] >= world.cap) {
+        return greedy(id, world);
+    }
+    let legal = [];
+    each (d in rules.dirs()) {
+        let next = rules.propose(world.w, world.h, world.wall, here, d);
+        when (next != here) {
+            when (world.gold[next]) {
+                return d;
+            }
+            push(legal, d);
+        }
+    }
+    when (len(legal) == 0) {
+        return "S";
+    }
+    let state = rules.rng_next(memo["rng"]);
+    put(memo, "rng", state);
+    return legal[(state / 65536) % len(legal)];
+}
+
+# Faulty: a greedy bot with a deliberately injected defect, used to show
+# crash isolation. After tick 12 its "sensor" reads one slot past the end.
+fn faulty(id, world) {
+    when (world.tick > 12) {
+        let reading = world.score[len(world.score)];
+        return str(reading);
+    }
+    return greedy(id, world);
+}
