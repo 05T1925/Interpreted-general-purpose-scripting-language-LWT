@@ -254,7 +254,171 @@ class GoldRushSourcesAndCli(unittest.TestCase):
         self.assertEqual(report["barrier"]["distinct_interleavings"], len(report["policies"]))
         self.assertGreater(report["eager"]["distinct_final_scores"], 1)
         self.assertEqual(report["witness"]["tampered_exit_code"], 4)
+        self.assertTrue(report["verdict"]["barrier_equals_inline_reference"])
         self.assertNotIn("AppData", json.dumps(report))
+
+
+class GoldRushReferenceHumanAndModel(unittest.TestCase):
+    """The task-free inline reference, the human slot and bounded model checking."""
+
+    def test_inline_reference_prints_the_barrier_frames_byte_for_byte(self) -> None:
+        for bots in (("bfs", "greedy", "wander", "greedy"), ("bfs", "faulty", "wander", "greedy")):
+            with self.subTest(bots=bots):
+                barrier = run(Setup(ticks=30, bots=bots))
+                inline = run(Setup(ticks=30, bots=bots, mode="inline"))
+                self.assertEqual((barrier.returncode, inline.returncode), (0, 0), inline.stderr)
+                b = barrier.stdout.decode("utf-8").splitlines()
+                i = inline.stdout.decode("utf-8").splitlines()
+                self.assertTrue(b[0].startswith("GOLD|1|barrier|") and i[0].startswith("GOLD|1|inline|"))
+                self.assertEqual(b[0].split("|")[3:], i[0].split("|")[3:])
+                self.assertEqual(b[1:], i[1:], "tasks and channels must add no behaviour of their own")
+
+    def test_inline_mode_never_schedules_a_task(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            trace = Path(folder) / "inline.json"
+            result = run(Setup(map_name="duel", bots=("bfs", "greedy"), ticks=5, mode="inline"), schedule_log=str(trace))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(chosen(trace), [])
+
+    def test_human_slot_reads_one_stdin_line_per_tick(self) -> None:
+        moves = ["R", "r", "D", "fly", "", "L"]  # then end of input
+        for mode in ("barrier", "inline", "eager"):
+            with self.subTest(mode=mode):
+                result = run(Setup(bots=("human", "bfs", "greedy"), ticks=8, mode=mode), moves=moves)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                match = parse(result.stdout.decode("utf-8"))
+                self.assertEqual([frame.moves[0] for frame in match.frames[1:]], list("RRDSSLSS"))
+                bad = [frame.tick for frame in match.frames if "bad-input:0" in frame.events]
+                self.assertEqual(bad, [4, 5], "an unknown word or an empty line is recorded, end of input is not")
+                self.assertEqual(match.decisions[0], 8, "the human column of TASKS counts input() calls")
+        two = run(Setup(bots=("human", "human"), ticks=3))
+        self.assertEqual(two.returncode, 3)
+        self.assertIn(b"at most one human", two.stderr)
+
+    def test_saved_match_verifies_and_an_edited_score_does_not(self) -> None:
+        from app.lwt_gold.runner import verify
+
+        result = run(Setup(bots=("human", "bfs", "greedy"), ticks=8), moves=["R", "x", "D", "D", "L"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = result.stdout.decode("utf-8")
+        self.assertEqual(verify(text), (True, "verified: 8 ticks reproduced byte for byte"))
+        lines = text.splitlines()
+        at = next(k for k, line in enumerate(lines) if line.startswith("TICK|3|"))
+        fields = lines[at].split("|")
+        scores = fields[5].split(",")
+        scores[1] = str(int(scores[1]) + 5)
+        fields[5] = ",".join(scores)
+        edited = "\n".join(lines[:at] + ["|".join(fields)] + lines[at + 1:]) + "\n"
+        ok, message = verify(edited)
+        self.assertFalse(ok)
+        self.assertEqual(message, f"differs at line {at + 1}")
+        eager = run(Setup(bots=("bfs", "greedy"), ticks=3, mode="eager"))
+        ok, message = verify(eager.stdout.decode("utf-8"))
+        self.assertFalse(ok)
+        self.assertIn("depend on the schedule", message)
+
+    def test_cli_saves_verifies_and_rejects_unreadable_files(self) -> None:
+        def cli(*arguments: str) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.run(
+                [sys.executable, "-m", "app.lwt_gold", *arguments], cwd=ROOT, capture_output=True, timeout=120
+            )
+
+        with tempfile.TemporaryDirectory(prefix="lwt gold 存档 ") as folder:
+            saved = Path(folder) / "match.gold"
+            played = cli("play", "--bots", "human,bfs", "--ticks", "4", "--moves", "rdls", "--save", str(saved))
+            self.assertEqual(played.returncode, 0, played.stderr)
+            checked = cli("verify", str(saved))
+            self.assertEqual(checked.returncode, 0, checked.stdout)
+            self.assertIn(b"reproduced byte for byte", checked.stdout)
+            saved.write_text(saved.read_text(encoding="utf-8").replace("END|ticks|4|", "END|ticks|3|"), encoding="utf-8")
+            broken = cli("verify", str(saved))
+            self.assertEqual(broken.returncode, 2)
+            self.assertNotIn(b"Traceback", broken.stderr)
+            missing = cli("verify", str(Path(folder) / "nope.gold"))
+            self.assertEqual(missing.returncode, 2)
+            self.assertNotIn(b"Traceback", missing.stderr)
+        no_human = cli("play", "--moves", "RR", "--ticks", "3")
+        self.assertEqual(no_human.returncode, 2)
+        self.assertIn(b"human slot", no_human.stderr)
+
+    def test_tk_viewer_plays_the_human_slot_against_a_live_referee(self) -> None:
+        try:
+            import tkinter as tk
+
+            root = tk.Tk()
+        except Exception as exc:  # no Tk or no display
+            self.skipTest(f"Tk unavailable: {exc}")
+        from types import SimpleNamespace
+
+        from app.lwt_gold.runner import verify
+        from app.lwt_gold.ui import GoldViewer
+
+        viewer = GoldViewer(root, poll_ms=5)
+        try:
+            viewer.bots_var.set("human,bfs")
+            viewer.ticks_var.set("12")
+            viewer.speed.set(20)
+            viewer.start()
+            viewer.set_human_dir("R")
+            switched = False
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline and not viewer.finished:
+                if not switched and len(viewer.match.frames) >= 6:
+                    viewer._on_key(SimpleNamespace(widget=root, keysym="Down"))
+                    switched = True
+                root.update()
+                time.sleep(0.005)
+            self.assertTrue(viewer.finished)
+            self.assertIsNone(viewer.error)
+            self.assertEqual(viewer.moves_sent, 12, "exactly one stdin line per tick")
+            column = "".join(frame.moves[0] for frame in viewer.match.frames[1:])
+            self.assertRegex(column, r"^R+D+$", "the key press changes every later move and no earlier one")
+            with tempfile.TemporaryDirectory() as folder:
+                saved = Path(folder) / "live.gold"
+                viewer.save_to(saved)
+                self.assertTrue(verify(saved.read_text(encoding="utf-8"))[0])
+        finally:
+            viewer.close()
+
+    def test_bounded_model_check_finds_no_schedule_that_changes_barrier(self) -> None:
+        args = ["app/lwt_gold/maps/duel.map", "--bots", "bfs,greedy", "--ticks", "2", "--mode", "barrier"]
+        expected = lwt("app/lwt_gold/gold.lwt", "--", *args)
+        self.assertEqual(expected.returncode, 0, expected.stderr)
+        with tempfile.TemporaryDirectory(prefix="lwt gold mc ") as folder:
+            model = Path(folder) / "barrier-2t.model.json"
+            model.write_text(json.dumps({
+                "id": "gold-barrier-2t", "spec_refs": ["§11.3"], "max_decisions": 60, "tags": ["s57"],
+                "program_args": args, "expected": {"exit": 0, "stdout": expected.stdout.decode("utf-8")},
+            }), encoding="utf-8")
+            out = Path(folder) / "out"
+            checked = subprocess.run(
+                [sys.executable, "tools/model_check_concurrency.py", "--program", "app/lwt_gold/gold.lwt",
+                 "--model", str(model), "--max-runs", "2000", "--max-decisions", "60", "--time-budget", "120",
+                 "--require-clean", "--out", str(out)],
+                cwd=ROOT, capture_output=True, timeout=300, check=False,
+            )
+            self.assertEqual(checked.returncode, 0, checked.stderr.decode("utf-8", "replace")[-800:])
+            program = json.loads((out / "summary.json").read_text(encoding="utf-8"))["programs"][0]
+            self.assertEqual(program["status"], "COMPLETE")
+            self.assertGreater(program["runs"], 1)
+            self.assertEqual((len(program["outcomes"]), program["violation_count"]), (1, 0))
+
+    def test_committed_model_check_evidence_holds(self) -> None:
+        base = ROOT / "reports" / "s57-gold-rush"
+        barrier = json.loads((base / "model-check-barrier" / "summary.json").read_text(encoding="utf-8"))
+        eager = json.loads((base / "model-check-eager" / "summary.json").read_text(encoding="utf-8"))
+        b, e = barrier["programs"][0], eager["programs"][0]
+        self.assertEqual((b["status"], len(b["outcomes"]), b["violation_count"]), ("COMPLETE", 1, 0))
+        self.assertEqual(e["status"], "COMPLETE")
+        self.assertGreater(len(e["outcomes"]), 1)
+        self.assertGreater(e["violation_count"], 0)
+        self.assertTrue(e["violations"] and all(v["replay"]["matches"] for v in e["violations"]))
+        for model in ("barrier-duel", "eager-duel"):
+            self.assertTrue((GOLD / "model" / f"{model}.model.json").exists())
+        for document in (barrier, eager):
+            text = json.dumps(document, ensure_ascii=False)
+            self.assertNotIn("AppData", text)
+            self.assertNotIn(str(ROOT.as_posix()), text.replace("\\\\", "/"))
 
 
 if __name__ == "__main__":

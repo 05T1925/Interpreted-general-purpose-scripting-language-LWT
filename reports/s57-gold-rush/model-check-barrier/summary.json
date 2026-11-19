@@ -1,0 +1,95 @@
+{
+  "all_pass": true,
+  "environment": {
+    "platform": "win32",
+    "python": "3.13.7"
+  },
+  "generated_at_utc": "2026-11-19T09:51:55Z",
+  "mode": {
+    "elapsed_s": 22.113,
+    "max_decisions": 60,
+    "max_runs": 3000,
+    "mutant": "none",
+    "time_budget_s": 240.0
+  },
+  "programs": [
+    {
+      "decision_points": 4161,
+      "depth_limit": 60,
+      "id": "gold-barrier-bfs-greedy-4t",
+      "invalid_prefixes": 0,
+      "max_depth": 20,
+      "model": "app/lwt_gold/model/barrier-duel.model.json",
+      "outcomes": [
+        {
+          "count": 485,
+          "exit_code": 0,
+          "first_prefix": [],
+          "stderr": "",
+          "stdout": "GOLD|1|barrier|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|-\nTICK|3|R,L|12,14|1,1|0,0|13,22,30,32|block:0,block:1|-\nTICK|4|D,S|21,14|1,1|0,0|13,22,30,31,32|gold:31|-\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "witness": {
+            "replay": {
+              "command": [
+                "python",
+                "-m",
+                "lwt",
+                "--schedule-replay=reports/s57-gold-rush/model-check-barrier/witnesses/gold-barrier-bfs-greedy-4t/outcome-1-trace.json",
+                "app/lwt_gold/gold.lwt",
+                "--",
+                "app/lwt_gold/maps/duel.map",
+                "--bots",
+                "bfs,greedy",
+                "--ticks",
+                "4",
+                "--mode",
+                "barrier"
+              ],
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "expected_stdout_sha256": "f910cee1cc3970307ff4121a652e256bd2c378f827d3dc88ddc245a8d40a77fd",
+              "matches": true,
+              "mode": "public-cli",
+              "ok": true,
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout_sha256": "f910cee1cc3970307ff4121a652e256bd2c378f827d3dc88ddc245a8d40a77fd"
+            },
+            "trace": "reports/s57-gold-rush/model-check-barrier/witnesses/gold-barrier-bfs-greedy-4t/outcome-1-trace.json"
+          }
+        }
+      ],
+      "prefixes_discovered": 485,
+      "program": "app/lwt_gold/gold.lwt",
+      "queued_when_stopped": 0,
+      "replay_failures": 0,
+      "runs": 485,
+      "seconds": 21.519,
+      "spec_refs": [
+        "§11.3",
+        "§11.4",
+        "§11.5"
+      ],
+      "status": "COMPLETE",
+      "tags": [
+        "s57",
+        "gold",
+        "barrier"
+      ],
+      "thread_leaks": [],
+      "violation_count": 0,
+      "violations": [],
+      "witness": null
+    }
+  ],
+  "schema": "lwt-s46-model-check/1",
+  "schema_version": 1,
+  "tool": "tools/model_check_concurrency.py",
+  "totals": {
+    "budget_exhausted": 0,
+    "invalid_prefixes": 0,
+    "programs": 1,
+    "replay_failures": 0,
+    "runs": 485,
+    "thread_leaks": 0,
+    "violations": 0
+  }
+}

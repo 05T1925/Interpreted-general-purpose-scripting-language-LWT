@@ -1,0 +1,136 @@
+{
+  "decisions": [
+    {
+      "chosen": 1,
+      "index": 0,
+      "ready": [
+        1,
+        2
+      ]
+    },
+    {
+      "chosen": 2,
+      "index": 1,
+      "ready": [
+        0,
+        2
+      ]
+    },
+    {
+      "chosen": 0,
+      "index": 2,
+      "ready": [
+        0
+      ]
+    },
+    {
+      "chosen": 2,
+      "index": 3,
+      "ready": [
+        1,
+        2
+      ]
+    },
+    {
+      "chosen": 1,
+      "index": 4,
+      "ready": [
+        0,
+        1
+      ]
+    },
+    {
+      "chosen": 0,
+      "index": 5,
+      "ready": [
+        0
+      ]
+    },
+    {
+      "chosen": 1,
+      "index": 6,
+      "ready": [
+        1,
+        2
+      ]
+    },
+    {
+      "chosen": 2,
+      "index": 7,
+      "ready": [
+        0,
+        2
+      ]
+    },
+    {
+      "chosen": 0,
+      "index": 8,
+      "ready": [
+        0
+      ]
+    },
+    {
+      "chosen": 1,
+      "index": 9,
+      "ready": [
+        1,
+        2
+      ]
+    },
+    {
+      "chosen": 2,
+      "index": 10,
+      "ready": [
+        0,
+        2
+      ]
+    },
+    {
+      "chosen": 0,
+      "index": 11,
+      "ready": [
+        0
+      ]
+    },
+    {
+      "chosen": 1,
+      "index": 12,
+      "ready": [
+        1,
+        2
+      ]
+    },
+    {
+      "chosen": 2,
+      "index": 13,
+      "ready": [
+        0,
+        2
+      ]
+    },
+    {
+      "chosen": 0,
+      "index": 14,
+      "ready": [
+        0
+      ]
+    }
+  ],
+  "expected_exit_code": 0,
+  "expected_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "expected_stdout_sha256": "051a3c5d558d1fb7e3e26c75e6cd181c97889db83cc4392ebe2a292091c33f47",
+  "policy": "fifo",
+  "program_args": [
+    "app/lwt_gold/maps/duel.map",
+    "--bots",
+    "bfs,greedy",
+    "--ticks",
+    "4",
+    "--mode",
+    "eager"
+  ],
+  "schema": "lwt-schedule-trace/1",
+  "schema_version": 1,
+  "source": "app/lwt_gold/gold.lwt",
+  "source_sha256": "ea1590d096d59dc7826c8e94f262d2f7a10c6ee68e2f2c5a164dd0990a3f1ef9"
+}

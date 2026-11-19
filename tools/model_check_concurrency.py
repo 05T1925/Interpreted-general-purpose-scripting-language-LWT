@@ -153,6 +153,19 @@ def load_context(program_path: Path, model_path: Path) -> ProgramContext:
     )
 
 
+def program_args(context: ProgramContext) -> tuple[str, ...]:
+    """Program arguments from the model (S57). Default: none, as before.
+
+    Relative paths among them resolve against the process working directory,
+    exactly like ``python -m lwt``; run the tool from the repository root.
+    """
+
+    value = context.model.get("program_args", [])
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{context.model_path}: program_args must be a list of strings")
+    return tuple(value)
+
+
 def run_prefix(context: ProgramContext, choices: tuple[int, ...] | None) -> RunResult:
     """Execute once with the first N scheduling choices forced."""
 
@@ -166,7 +179,7 @@ def run_prefix(context: ProgramContext, choices: tuple[int, ...] | None) -> RunR
             context.graph.entry.program,
             BytesIO(b""),
             out,
-            (),
+            program_args(context),
             module_graph=context.graph,
             source_path=context.display_path,
             schedule_policy="fifo",
@@ -376,7 +389,7 @@ def write_trace(context: ProgramContext, result: RunResult, path: Path) -> None:
         "schema_version": 1,
         "source": context.display_path,
         "source_sha256": context.digest,
-        "program_args": [],
+        "program_args": list(program_args(context)),
         "policy": "fifo",
         "expected_exit_code": result.exit_code,
         "expected_stdout_sha256": _sha(result.stdout),
@@ -384,6 +397,22 @@ def write_trace(context: ProgramContext, result: RunResult, path: Path) -> None:
         "decisions": result.decisions,
     }
     ScheduleTracer.write(str(path), document)
+
+
+def _portable(command: list[str]) -> list[str]:
+    """Command as written into evidence: ``python`` instead of the local
+    interpreter path, repository-relative paths instead of absolute ones (S57).
+    The command that actually ran is unchanged."""
+
+    root = REPO_ROOT.as_posix().rstrip("/") + "/"
+    out = []
+    for index, item in enumerate(command):
+        if index == 0 and item == sys.executable:
+            out.append("python")
+            continue
+        text = item.replace("\\", "/")
+        out.append(text.replace(root, "") if root in text else item)
+    return out
 
 
 def replay_trace(context: ProgramContext, trace_path: Path, mutant: str) -> dict[str, Any]:
@@ -398,6 +427,8 @@ def replay_trace(context: ProgramContext, trace_path: Path, mutant: str) -> dict
     replay_arg = f"--schedule-replay={trace_path.as_posix()}"
     if mutant == "none":
         command = [sys.executable, "-m", "lwt", replay_arg, context.display_path]
+        if program_args(context):
+            command += ["--", *program_args(context)]
         mode = "public-cli"
     else:
         command = [
@@ -407,6 +438,8 @@ def replay_trace(context: ProgramContext, trace_path: Path, mutant: str) -> dict
             replay_arg,
             context.display_path,
         ]
+        if program_args(context):
+            command += ["--", *program_args(context)]
         mode = f"tool-harness-{mutant}"
     try:
         completed = subprocess.run(
@@ -417,14 +450,14 @@ def replay_trace(context: ProgramContext, trace_path: Path, mutant: str) -> dict
             check=False,
         )
     except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "replay timed out", "command": command, "mode": mode}
+        return {"ok": False, "error": "replay timed out", "command": _portable(command), "mode": mode}
     return {
         "ok": True,
         "mode": mode,
         "exit_code": completed.returncode,
         "stdout_sha256": _sha(completed.stdout),
         "stderr_sha256": _sha(completed.stderr),
-        "command": command,
+        "command": _portable(command),
     }
 
 
@@ -683,6 +716,9 @@ def main(argv: list[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--corpus", help="directory of *.lwt + *.model.json")
     source.add_argument("--program", help="single program (model must be <stem>.model.json)")
+    parser.add_argument("--model", default=None,
+                        help="with --program: use this model instead of <stem>.model.json "
+                             "(S57: one program, several models, e.g. barrier and eager)")
     parser.add_argument("--max-runs", type=int, default=500, help="runs per program")
     parser.add_argument("--max-decisions", type=int, default=30, help="forced prefix depth cap")
     parser.add_argument("--time-budget", type=float, default=60.0, help="total wall-clock budget (s)")
@@ -700,6 +736,10 @@ def main(argv: list[str] | None = None) -> int:
         print("model-check: budgets must be positive", file=sys.stderr)
         return 2
 
+    if args.model and args.corpus:
+        print("model-check: --model only works with --program", file=sys.stderr)
+        return 2
+
     if args.corpus:
         corpus = Path(args.corpus)
         if not corpus.is_absolute():
@@ -714,6 +754,10 @@ def main(argv: list[str] | None = None) -> int:
         if not program.is_absolute():
             program = REPO_ROOT / program
         model = program.with_name(program.stem + ".model.json")
+        if args.model:
+            model = Path(args.model)
+            if not model.is_absolute():
+                model = REPO_ROOT / model
         if not model.exists():
             print(f"model-check: missing model sidecar {model.name}", file=sys.stderr)
             return 2

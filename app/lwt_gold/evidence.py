@@ -111,6 +111,16 @@ def prove(setup: Setup, policies: tuple[str, ...] = DEFAULT_POLICIES) -> dict:
             }
         else:
             report["witness"] = None
+        # Sequential reference: no tasks at all. Only the GOLD header (which
+        # names the mode) may differ from barrier's stdout.
+        inline = run(replace(setup, mode="inline"))
+        barrier_fifo = report["barrier"]["runs"][0]["_stdout"]
+        report["inline_reference"] = {
+            "exit_code": inline.returncode,
+            "stdout_sha256": _sha(inline.stdout),
+            "equal_to_barrier_except_header": inline.returncode == 0
+            and inline.stdout.split(b"\n", 1)[1:] == barrier_fifo.split(b"\n", 1)[1:],
+        }
     for mode in ("barrier", "eager"):
         for row in report[mode]["runs"]:
             row.pop("_stdout", None)
@@ -118,6 +128,7 @@ def prove(setup: Setup, policies: tuple[str, ...] = DEFAULT_POLICIES) -> dict:
     barrier, eager_summary, witness = report["barrier"], report["eager"], report["witness"]
     report["verdict"] = {
         "barrier_schedule_independent": barrier["all_exit_zero"] and barrier["distinct_stdout"] == 1,
+        "barrier_equals_inline_reference": report["inline_reference"]["equal_to_barrier_except_header"],
         "interleavings_really_differed": barrier["distinct_interleavings"] > 1,
         "eager_schedule_dependent": eager_summary["distinct_final_scores"] > 1,
         "witness_replays_and_tamper_is_refused": bool(
@@ -160,6 +171,12 @@ def markdown(report: dict) -> str:
             f"byte-identical {witness['replay_byte_identical']}. Flipping decision {witness['tampered_decision_index']} "
             f"of that trace: exit {witness['tampered_exit_code']}.",
         ]
+    inline = report["inline_reference"]
+    lines += [
+        "",
+        f"Inline reference (no tasks, bots called in id order): exit {inline['exit_code']}, stdout equal to "
+        f"barrier/fifo except the GOLD header: **{inline['equal_to_barrier_except_header']}**.",
+    ]
     lines += ["", "Verdict:", ""]
     lines += [f"- {key}: **{value}**" for key, value in report["verdict"].items()]
     return "\n".join(lines) + "\n"

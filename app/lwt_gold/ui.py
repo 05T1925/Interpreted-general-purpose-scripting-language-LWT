@@ -1,10 +1,13 @@
-"""Tk viewer for LWT Gold Rush (S57).
+"""Tk viewer and controller for LWT Gold Rush (S57).
 
 The viewer starts ``python -u -m lwt app/lwt_gold/gold.lwt`` in a worker
 thread, feeds each stdout line to the strict protocol reader and draws the
-frames as they arrive. It never decides a move, a collision or a score: all
-of that is in the LWT referee. Tk widgets are touched only on the main thread
-(the worker hands lines over through a queue).
+frames as they arrive. With a ``human`` slot it also plays that slot: arrow
+keys / WASD set a direction, Space stops, and after every frame the viewer
+writes one move to the referee's stdin. It never decides a move, a collision
+or a score: all of that is in the LWT referee. Tk widgets are touched only on
+the main thread (workers hand lines over through a queue); stderr is drained
+by its own thread so a chatty process can never block on a full pipe.
 """
 
 from __future__ import annotations
@@ -13,14 +16,20 @@ import queue
 import threading
 import tkinter as tk
 from collections.abc import Callable, Iterator
-from tkinter import ttk
+from pathlib import Path
+from tkinter import filedialog, ttk
 
 from app.ui_theme import COLORS, apply_theme, system_font
 
 from .protocol import Match, MatchBuilder, ProtocolError
-from .runner import MAPS, Setup, parse_bots, stream
+from .runner import MAPS, MODES, Setup, parse_bots, stream
 
 BOT_COLORS = ("#1f6fb4", "#c0392b", "#2e8b57", "#8e44ad")
+KEYS = {
+    "Up": "U", "Down": "D", "Left": "L", "Right": "R",
+    "w": "U", "s": "D", "a": "L", "d": "R", "W": "U", "S": "D", "A": "L", "D": "R",
+    "space": "S",
+}
 Launcher = Callable[[Setup], tuple[object | None, Iterator[str]]]
 
 
@@ -35,15 +44,21 @@ class GoldViewer:
         self.poll_ms = poll_ms
         self.lines: queue.Queue[tuple[str, object]] = queue.Queue()
         self.builder = MatchBuilder()
+        self.raw: list[str] = []
         self.process: object | None = None
         self.running = False
         self.playing = False
         self.cursor = 0
         self.finished = False
         self.error: str | None = None
-        root.title("LWT 金矿争夺 · 并发机器人观战")
+        self.human_slot: int | None = None
+        self.human_dir = "S"
+        self.moves_sent = 0
+        self._send_pending = False
+        root.title("LWT 金矿争夺 · 并发机器人")
         apply_theme(root)
         self._build()
+        root.bind("<KeyPress>", self._on_key)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(self.poll_ms, self._poll)
 
@@ -67,10 +82,10 @@ class GoldViewer:
         self.schedule_var = tk.StringVar(value="fifo")
         fields = (
             ("地图", ttk.Combobox(form, textvariable=self.map_var, values=sorted(MAPS), width=7, state="readonly")),
-            ("机器人", ttk.Entry(form, textvariable=self.bots_var, width=22)),
+            ("玩家", ttk.Entry(form, textvariable=self.bots_var, width=22)),
             ("帧数", ttk.Spinbox(form, textvariable=self.ticks_var, from_=1, to=400, width=5)),
             ("种子", ttk.Spinbox(form, textvariable=self.seed_var, from_=0, to=9999, width=5)),
-            ("结算", ttk.Combobox(form, textvariable=self.mode_var, values=("barrier", "eager"), width=8, state="readonly")),
+            ("结算", ttk.Combobox(form, textvariable=self.mode_var, values=MODES, width=8, state="readonly")),
             ("调度", ttk.Entry(form, textvariable=self.schedule_var, width=10)),
         )
         for label, widget in fields:
@@ -93,7 +108,10 @@ class GoldViewer:
         self.events_label = ttk.Label(side, text="-", wraplength=260, justify="left")
         self.events_label.pack(anchor="w")
         ttk.Label(side, text="说明", style="Status.TLabel").pack(anchor="w", pady=(10, 0))
-        self.note_label = ttk.Label(side, text="", wraplength=260, justify="left")
+        self.note_label = ttk.Label(
+            side, wraplength=260, justify="left",
+            text="玩家可选 bfs、greedy、wander、faulty、human。含 human 时用方向键或 WASD 移动、空格停下。",
+        )
         self.note_label.pack(anchor="w")
 
         controls = ttk.Frame(self.root, padding=(10, 0, 10, 10))
@@ -102,13 +120,15 @@ class GoldViewer:
         self.play_button.pack(side="left")
         ttk.Button(controls, text="◀ 上一帧", command=lambda: self.step(-1)).pack(side="left", padx=4)
         ttk.Button(controls, text="下一帧 ▶", command=lambda: self.step(1)).pack(side="left")
-        ttk.Label(controls, text="速度").pack(side="left", padx=(12, 4))
+        ttk.Label(controls, text="节奏 ms").pack(side="left", padx=(12, 4))
         self.speed = tk.IntVar(value=160)
-        ttk.Scale(controls, from_=40, to=600, variable=self.speed, orient="horizontal", length=120).pack(side="left")
+        ttk.Scale(controls, from_=40, to=600, variable=self.speed, orient="horizontal", length=110).pack(side="left")
         self.slider = ttk.Scale(controls, from_=0, to=0, orient="horizontal", command=self._on_slider)
         self.slider.pack(side="left", fill="x", expand=True, padx=12)
         self.tick_label = ttk.Label(controls, text="tick -")
         self.tick_label.pack(side="left")
+        self.save_button = ttk.Button(controls, text="保存对局", command=self._ask_save)
+        self.save_button.pack(side="left", padx=(10, 0))
         self.status = ttk.Label(self.root, text="选择参数后点击“开始对局”。", style="Status.TLabel", padding=(10, 0, 10, 8))
         self.status.pack(fill="x")
 
@@ -133,43 +153,81 @@ class GoldViewer:
         self._stop_process()
         self.lines = queue.Queue()
         self.builder = MatchBuilder()
+        self.raw = []
         self.cursor = 0
         self.finished = False
         self.error = None
+        self.human_slot = setup.bots.index("human") if setup.has_human else None
+        self.human_dir = "S"
+        self.moves_sent = 0
+        self._send_pending = False
         self.running = True
         self.start_button.state(["disabled"])
-        self._set_playing(True)
-        process, lines = self.launcher(setup)
+        try:
+            process, lines = self.launcher(setup)
+        except OSError as exc:
+            self.running = False
+            self.start_button.state(["!disabled"])
+            self._set_status(f"无法启动 LWT：{exc}", error=True)
+            return
         self.process = process
-        threading.Thread(target=self._pump, args=(process, lines, self.lines), daemon=True).start()
-        mode_note = (
-            "barrier：先收齐全部机器人的回复再同时结算，任何调度下输出逐字节相同。"
-            if setup.mode == "barrier"
-            else "eager：收到一个回复就立刻结算，后到的机器人看到被改过的棋盘——这是故意保留的竞态，换调度结果会变。"
-        )
-        self.note_label.configure(text=mode_note)
+        stderr_chunks: list[str] = []
+        drain = None
+        stderr = getattr(process, "stderr", None)
+        if stderr is not None:
+            drain = threading.Thread(target=self._drain, args=(stderr, stderr_chunks), daemon=True)
+            drain.start()
+        threading.Thread(target=self._pump, args=(process, lines, self.lines, drain, stderr_chunks), daemon=True).start()
+        if self.human_slot is None:
+            self._set_playing(True)
+        else:
+            self._set_playing(False)
+            self.canvas.focus_set()
+        notes = {
+            "barrier": "barrier：先收齐全部机器人的回复再同时结算，任何调度下输出逐字节相同。",
+            "inline": "inline：不开任务，裁判按编号直接调用机器人；它是参照实现，输出应与 barrier 只差首行模式名。",
+            "eager": "eager：收到一个回复就立刻结算，后到的机器人看到被改过的棋盘——这是故意保留的竞态，换调度结果会变。",
+        }
+        note = notes[setup.mode]
+        if self.human_slot is not None:
+            note += f"\n你是 {'ABCD'[self.human_slot]}：方向键 / WASD 移动，空格停下；每帧把当前方向交给 LWT 裁判。"
+        self.note_label.configure(text=note)
         self._set_status("LWT 裁判运行中……")
 
     @staticmethod
-    def _pump(process: object | None, lines: Iterator[str], sink: queue.Queue) -> None:
+    def _drain(stream_obj: object, sink: list[str]) -> None:
+        try:
+            for chunk in stream_obj:  # type: ignore[attr-defined]
+                sink.append(chunk)
+        except (OSError, ValueError):  # pragma: no cover - closed underneath us
+            pass
+
+    @staticmethod
+    def _pump(process: object | None, lines: Iterator[str], sink: queue.Queue,
+              drain: threading.Thread | None, stderr_chunks: list[str]) -> None:
         try:
             for line in lines:
                 sink.put(("line", line))
         except Exception as exc:  # pragma: no cover - reported in the UI
             sink.put(("error", str(exc)))
-        code, stderr = 0, ""
+        code = 0
         if process is not None:
             code = process.wait()  # type: ignore[attr-defined]
-            stderr = process.stderr.read() if process.stderr else ""  # type: ignore[attr-defined]
-        sink.put(("done", (code, stderr)))
+        if drain is not None:
+            drain.join(timeout=5)
+        sink.put(("done", (code, "".join(stderr_chunks))))
 
     def _poll(self) -> None:
+        fresh = False
         try:
             while True:
                 kind, payload = self.lines.get_nowait()
                 if kind == "line" and self.error is None:
+                    self.raw.append(str(payload))
                     try:
+                        before = len(self.match.frames)
                         self.builder.feed(str(payload))
+                        fresh = fresh or len(self.match.frames) > before
                     except ProtocolError as exc:
                         self.error = str(exc)
                         self._set_status(f"协议错误：{exc}", error=True)
@@ -183,10 +241,51 @@ class GoldViewer:
         frames = len(self.match.frames)
         if frames:
             self.slider.configure(to=max(frames - 1, 0))
-            if self.cursor == 0 and not self.canvas.find_all():
+            if self.human_slot is not None and fresh:
+                self.show(frames - 1)  # a live game follows the newest frame
+            elif self.cursor == 0 and not self.canvas.find_all():
                 self.show(0)
+        self._maybe_send_move()
         self.root.after(self.poll_ms, self._poll)
 
+    # -- human player ----------------------------------------------------------
+    def _on_key(self, event: tk.Event) -> None:
+        if isinstance(event.widget, (ttk.Entry, ttk.Spinbox, ttk.Combobox, tk.Entry)):
+            return  # typing into a form field, not playing
+        move = KEYS.get(event.keysym)
+        if move is not None:
+            self.set_human_dir(move)
+
+    def set_human_dir(self, move: str) -> None:
+        self.human_dir = move
+
+    def _maybe_send_move(self) -> None:
+        """One stdin line per tick, sent only after the previous frame arrived."""
+
+        if self.human_slot is None or not self.running or self._send_pending or self.error:
+            return
+        header = self.match.header
+        frames = len(self.match.frames)
+        if header is None or frames == 0 or frames - 1 >= header.ticks:
+            return
+        if self.moves_sent != frames - 1:
+            return
+        self._send_pending = True
+        self.root.after(int(self.speed.get()), self._send_move)
+
+    def _send_move(self) -> None:
+        self._send_pending = False
+        stdin = getattr(self.process, "stdin", None)
+        if stdin is None or not self.running:
+            return
+        try:
+            stdin.write(f"{self.human_dir}\n")
+            stdin.flush()
+            self.moves_sent += 1
+        except (OSError, ValueError):
+            pass  # the referee is gone; _finish reports why
+
+    # -- finishing -------------------------------------------------------------
     def _finish(self, code: int, stderr: str) -> None:
         self.running = False
         self.finished = True
@@ -198,7 +297,23 @@ class GoldViewer:
         elif self.error is None:
             end = self.match.end
             winners = "、".join(self.match.bots[i].letter for i in end.winners) if end else "-"
-            self._set_status(f"对局结束：胜者 {winners}；每个机器人任务的决策数 {self.match.decisions}")
+            self._set_status(f"对局结束：胜者 {winners}；每个玩家的决策数 {self.match.decisions}")
+
+    def save_to(self, path: str | Path) -> None:
+        """Write the raw LWT protocol; `python -m app.lwt_gold verify` re-checks it."""
+
+        Path(path).write_text("\n".join(self.raw) + "\n", encoding="utf-8", newline="\n")
+
+    def _ask_save(self) -> None:
+        if not self.finished or self.error is not None or not self.raw:
+            self._set_status("对局完整结束后才能保存。", error=True)
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self.root, defaultextension=".gold", filetypes=[("Gold Rush 对局", "*.gold"), ("全部文件", "*.*")]
+        )
+        if path:
+            self.save_to(path)
+            self._set_status(f"已保存；可用 python -m app.lwt_gold verify {Path(path).name} 复盘核对")
 
     # -- playback ------------------------------------------------------------
     @property
@@ -250,8 +365,9 @@ class GoldViewer:
         for bot, label in zip(match.bots, self.score_labels):
             retired = match.retired_at(bot.id)
             state = f"  已退赛(第{retired}帧)" if retired is not None and retired <= frame.tick else ""
+            who = "你" if bot.strategy == "human" else bot.strategy
             label.configure(
-                text=f"{bot.letter} {bot.strategy:<7} 得分 {frame.score[bot.id]:>2}  携带 {frame.carry[bot.id]}{state}",
+                text=f"{bot.letter} {who:<7} 得分 {frame.score[bot.id]:>2}  携带 {frame.carry[bot.id]}{state}",
                 foreground=BOT_COLORS[bot.id],
             )
         for label in self.score_labels[len(match.bots):]:
@@ -290,7 +406,8 @@ class GoldViewer:
             retired = match.retired_at(bot.id)
             gone = retired is not None and retired <= frame.tick
             color = "#9aa49d" if gone else BOT_COLORS[bot.id]
-            self.canvas.create_oval(x + 3, y + 3, x + size - 3, y + size - 3, fill=color, outline="", tags=("bot",))
+            outline = "#111111" if bot.strategy == "human" else ""
+            self.canvas.create_oval(x + 3, y + 3, x + size - 3, y + size - 3, fill=color, outline=outline, width=2, tags=("bot",))
             self.canvas.create_text(
                 x + size / 2, y + size / 2, text="x" if gone else bot.letter,
                 fill="#ffffff", font=system_font(self.root, max(size // 3, 8), "bold"),
@@ -307,6 +424,7 @@ class GoldViewer:
 
     def close(self) -> None:
         self.playing = False
+        self.running = False
         self._play_token = getattr(self, "_play_token", 0) + 1
         self._stop_process()
         self.root.destroy()
@@ -319,6 +437,6 @@ def main() -> int:
         print(f"lwt_gold: Tk is not available ({exc}); use `python -m app.lwt_gold play`.")
         return 3
     GoldViewer(root)
-    root.minsize(980, 640)
+    root.minsize(1060, 640)
     root.mainloop()
     return 0

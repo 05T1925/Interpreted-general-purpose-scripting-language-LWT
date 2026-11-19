@@ -1,0 +1,1268 @@
+{
+  "all_pass": false,
+  "environment": {
+    "platform": "win32",
+    "python": "3.13.7"
+  },
+  "generated_at_utc": "2026-11-19T09:53:22Z",
+  "mode": {
+    "elapsed_s": 86.27,
+    "max_decisions": 60,
+    "max_runs": 3000,
+    "mutant": "none",
+    "time_budget_s": 240.0
+  },
+  "programs": [
+    {
+      "decision_points": 15094,
+      "depth_limit": 60,
+      "id": "gold-eager-bfs-greedy-4t",
+      "invalid_prefixes": 0,
+      "max_depth": 20,
+      "model": "app/lwt_gold/model/eager-duel.model.json",
+      "outcomes": [
+        {
+          "count": 62,
+          "exit_code": 0,
+          "first_prefix": [],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "witness": {
+            "replay": {
+              "command": [
+                "python",
+                "-m",
+                "lwt",
+                "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/outcome-1-trace.json",
+                "app/lwt_gold/gold.lwt",
+                "--",
+                "app/lwt_gold/maps/duel.map",
+                "--bots",
+                "bfs,greedy",
+                "--ticks",
+                "4",
+                "--mode",
+                "eager"
+              ],
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "expected_stdout_sha256": "ba57d14444be39b9295461976d3478e9e640012d6bcb151635a0339d469a11fd",
+              "matches": true,
+              "mode": "public-cli",
+              "ok": true,
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout_sha256": "ba57d14444be39b9295461976d3478e9e640012d6bcb151635a0339d469a11fd"
+            },
+            "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/outcome-1-trace.json"
+          }
+        },
+        {
+          "count": 61,
+          "exit_code": 0,
+          "first_prefix": [
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "witness": {
+            "replay": {
+              "command": [
+                "python",
+                "-m",
+                "lwt",
+                "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/outcome-2-trace.json",
+                "app/lwt_gold/gold.lwt",
+                "--",
+                "app/lwt_gold/maps/duel.map",
+                "--bots",
+                "bfs,greedy",
+                "--ticks",
+                "4",
+                "--mode",
+                "eager"
+              ],
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "expected_stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf",
+              "matches": true,
+              "mode": "public-cli",
+              "ok": true,
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf"
+            },
+            "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/outcome-2-trace.json"
+          }
+        },
+        {
+          "count": 58,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "witness": {
+            "replay": {
+              "command": [
+                "python",
+                "-m",
+                "lwt",
+                "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/outcome-3-trace.json",
+                "app/lwt_gold/gold.lwt",
+                "--",
+                "app/lwt_gold/maps/duel.map",
+                "--bots",
+                "bfs,greedy",
+                "--ticks",
+                "4",
+                "--mode",
+                "eager"
+              ],
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "expected_stdout_sha256": "051a3c5d558d1fb7e3e26c75e6cd181c97889db83cc4392ebe2a292091c33f47",
+              "matches": true,
+              "mode": "public-cli",
+              "ok": true,
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout_sha256": "051a3c5d558d1fb7e3e26c75e6cd181c97889db83cc4392ebe2a292091c33f47"
+            },
+            "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/outcome-3-trace.json"
+          }
+        },
+        {
+          "count": 52,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|12,22|1,3|0,0|15,30,32|block:0,pick:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 28,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|22,23|3,1|0,0|14,30,32|pick:0,block:1,gold:14|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 58,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 52,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|12,22|1,3|0,0|15,30,32|block:0,pick:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 28,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|22,23|3,1|0,0|14,30,32|pick:0,block:1,gold:14|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 52,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|12,22|1,3|0,0|15,30,32|block:0,pick:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 28,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|22,23|3,1|0,0|14,30,32|pick:0,block:1,gold:14|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 48,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|22,13|2,2|0,0|15,30,32|pick:0,block:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|13,22|1,3|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|13,22|2,2|0,0|15,30,32|pick:1,block:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,D|22,32|3,2|0,0|29,30|pick:0,pick:1,gold:29|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 52,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|12,22|1,3|0,0|15,30,32|block:0,pick:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 28,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|22,23|3,1|0,0|14,30,32|pick:0,block:1,gold:14|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 48,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|22,13|2,2|0,0|15,30,32|pick:0,block:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|13,22|1,3|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|13,22|2,2|0,0|15,30,32|pick:1,block:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,D|22,32|3,2|0,0|29,30|pick:0,pick:1,gold:29|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 48,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|22,13|2,2|0,0|15,30,32|pick:0,block:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|13,22|1,3|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|13,22|2,2|0,0|15,30,32|pick:1,block:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,D|22,32|3,2|0,0|29,30|pick:0,pick:1,gold:29|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|21,22|1,3|0,0|14,30,32|pick:1,block:0,gold:14|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|R,L|14,22|2,2|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 48,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|22,13|2,2|0,0|15,30,32|pick:0,block:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 44,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|13,22|1,3|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,L|13,22|2,2|0,0|15,30,32|pick:1,block:0,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|D,D|22,32|3,2|0,0|29,30|pick:0,pick:1,gold:29|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|21,22|1,3|0,0|14,30,32|pick:1,block:0,gold:14|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|R,L|14,22|2,2|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|21,22|1,3|0,0|14,30,32|pick:1,block:0,gold:14|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|R,L|14,22|2,2|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|D,D|30,22|2,3|0,0|29,32|pick:1,pick:0,gold:29|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 24,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|R,D|21,22|1,3|0,0|14,30,32|pick:1,block:0,gold:14|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            0,
+            2,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,D|13,23|2,1|0,0|22,30,32|pick:0|0,1\nTICK|4|R,L|14,22|2,2|0,0|15,30,32|pick:1,gold:15|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|D,D|30,22|2,3|0,0|29,32|pick:1,pick:0,gold:29|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            1,
+            2,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|D,D|30,22|2,3|0,0|29,32|pick:1,pick:0,gold:29|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        },
+        {
+          "count": 20,
+          "exit_code": 0,
+          "first_prefix": [
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ],
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|D,L|21,13|1,2|0,0|22,30,32|pick:1|1,0\nTICK|4|D,D|30,22|2,3|0,0|29,32|pick:1,pick:0,gold:29|1,0\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+        }
+      ],
+      "prefixes_discovered": 1535,
+      "program": "app/lwt_gold/gold.lwt",
+      "queued_when_stopped": 0,
+      "replay_failures": 0,
+      "runs": 1535,
+      "seconds": 69.173,
+      "spec_refs": [
+        "§11.3",
+        "§11.4",
+        "§11.5"
+      ],
+      "status": "COMPLETE",
+      "tags": [
+        "s57",
+        "gold",
+        "eager"
+      ],
+      "thread_leaks": [],
+      "violation_count": 1473,
+      "violations": [
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            2
+          ],
+          "original_prefix": [
+            2
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-1-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-1-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "original_prefix": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-2-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "051a3c5d558d1fb7e3e26c75e6cd181c97889db83cc4392ebe2a292091c33f47"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-2-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "original_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-3-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "c3c3b29d2f0ab1c3716f6f38711b99e5a675e1124ba641b0937ed613d5bd2a8f"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|12,13|1,2|0,0|22,30,32|pick:1,block:0|1,0\nTICK|4|R,D|12,22|1,3|0,0|15,30,32|block:0,pick:1,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-3-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "original_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-4-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "051a3c5d558d1fb7e3e26c75e6cd181c97889db83cc4392ebe2a292091c33f47"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-4-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "original_prefix": [
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            2
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-5-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "051a3c5d558d1fb7e3e26c75e6cd181c97889db83cc4392ebe2a292091c33f47"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|0,1\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:1,pick:0|1,0\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-5-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            2
+          ],
+          "original_prefix": [
+            2,
+            0
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-6-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-6-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            2
+          ],
+          "original_prefix": [
+            2,
+            1,
+            0,
+            2
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-7-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-7-trace.json"
+        },
+        {
+          "exit_code": 0,
+          "minimized_prefix": [
+            2
+          ],
+          "original_prefix": [
+            2,
+            1,
+            0,
+            1,
+            0
+          ],
+          "replay": {
+            "command": [
+              "python",
+              "-m",
+              "lwt",
+              "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-8-trace.json",
+              "app/lwt_gold/gold.lwt",
+              "--",
+              "app/lwt_gold/maps/duel.map",
+              "--bots",
+              "bfs,greedy",
+              "--ticks",
+              "4",
+              "--mode",
+              "eager"
+            ],
+            "exit_code": 0,
+            "matches": true,
+            "mode": "public-cli",
+            "ok": true,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf"
+          },
+          "stderr": "",
+          "stdout": "GOLD|1|eager|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|1,0\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|0,1\nTICK|3|R,L|13,14|2,1|0,0|22,30,32|pick:0,block:1|0,1\nTICK|4|D,S|22,14|3,1|0,0|15,30,32|pick:0,gold:15|0,1\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n",
+          "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-8-trace.json"
+        }
+      ],
+      "witness": {
+        "minimized_prefix": [
+          2
+        ],
+        "original_prefix": [
+          2
+        ],
+        "replay": {
+          "command": [
+            "python",
+            "-m",
+            "lwt",
+            "--schedule-replay=reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-1-trace.json",
+            "app/lwt_gold/gold.lwt",
+            "--",
+            "app/lwt_gold/maps/duel.map",
+            "--bots",
+            "bfs,greedy",
+            "--ticks",
+            "4",
+            "--mode",
+            "eager"
+          ],
+          "exit_code": 0,
+          "matches": true,
+          "mode": "public-cli",
+          "ok": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "de16fe4b00ea30467f3954bf394bb68ce57bc11809e489853a812f457a8057bf"
+        },
+        "trace": "reports/s57-gold-rush/model-check-eager/witnesses/gold-eager-bfs-greedy-4t/violation-1-trace.json"
+      }
+    }
+  ],
+  "schema": "lwt-s46-model-check/1",
+  "schema_version": 1,
+  "tool": "tools/model_check_concurrency.py",
+  "totals": {
+    "budget_exhausted": 0,
+    "invalid_prefixes": 0,
+    "programs": 1,
+    "replay_failures": 0,
+    "runs": 1535,
+    "thread_leaks": 0,
+    "violations": 1473
+  }
+}

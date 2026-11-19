@@ -1,16 +1,22 @@
 # app/lwt_gold/gold.lwt - LWT Gold Rush referee (S57). Entry program.
 #
 #   python -m lwt app/lwt_gold/gold.lwt -- MAP [--bots LIST] [--ticks N]
-#                                            [--seed N] [--mode barrier|eager]
+#                                [--seed N] [--mode barrier|eager|inline]
 #
-# Up to four bots race for gold on a grid. Every bot is its own LWT task
-# (spawn bots.run); the referee talks to them only through channels.
+# Up to four players race for gold on a grid. Every bot is its own LWT task
+# (spawn bots.run); the referee talks to them only through channels. One slot
+# may be "human": the referee (the main task, the only one allowed to call
+# input()) reads that player's move from stdin, one line per tick.
 #
 # barrier (default): each tick the referee sends the tick number to every
 #   live bot, collects one reply per bot from that bot's own outbox in id
 #   order, and only then resolves all moves at once (rules.resolve). No bot
 #   ever sees a half-updated board, so stdout is byte-identical under every
 #   schedule (--schedule=fifo or random:SEED).
+# inline: no tasks at all; the referee calls bots.think in id order. It is the
+#   sequential reference: apart from the mode in the GOLD header its stdout
+#   must equal barrier's byte for byte, which shows the task machinery adds
+#   no behaviour of its own.
 # eager: all bots reply on one shared channel and the referee applies each
 #   move the moment it arrives. Later bots read a board that earlier moves
 #   already changed, so the outcome depends on the schedule. This mode is a
@@ -20,14 +26,14 @@
 #   GOLD|1|mode|w|h|bots|ticks|seed      ROW|<map row>      BOT|id|letter|name|base
 #   CRASH|tick|id|message                (precedes the TICK line of that tick)
 #   TICK|t|moves|cells|carry|score|gold|events|order   (t = 0 is the opening)
-#   END|reason|t|scores|winners          TASKS|decisions per bot
+#   END|reason|t|scores|winners          TASKS|decisions (or inputs) per player
 # Python only reads and draws these lines; it never recomputes a rule.
 
 import "rules.lwt" as rules;
 import "bots.lwt" as bots;
 
 record World {
-    w, h, rows, wall, gold, base, pos, carry, score, active, tick, cap, rng, names
+    w, h, rows, wall, gold, base, pos, carry, score, active, tick, cap, rng, names, inputs
 };
 
 record Options {
@@ -35,11 +41,11 @@ record Options {
 };
 
 fn usage(message) {
-    fail("usage: python -m lwt app/lwt_gold/gold.lwt -- MAP [--bots LIST] [--ticks N] [--seed N] [--mode barrier|eager]; " + message);
+    fail("usage: python -m lwt app/lwt_gold/gold.lwt -- MAP [--bots LIST] [--ticks N] [--seed N] [--mode barrier|eager|inline]; " + message);
 }
 
 fn strategies() {
-    return ["greedy", "bfs", "wander", "faulty"];
+    return ["greedy", "bfs", "wander", "faulty", "human"];
 }
 
 fn known_strategy(name) {
@@ -69,10 +75,17 @@ fn parse_roster(text) {
     when (len(names) > 4) {
         usage("--bots takes at most 4 names");
     }
+    let humans = 0;
     each (name in names) {
         when (not known_strategy(name)) {
-            usage("unknown bot '" + name + "' (greedy, bfs, wander, faulty)");
+            usage("unknown bot '" + name + "' (greedy, bfs, wander, faulty, human)");
         }
+        when (name == "human") {
+            humans = humans + 1;
+        }
+    }
+    when (humans > 1) {
+        usage("--bots takes at most one human");
     }
     return names;
 }
@@ -108,8 +121,8 @@ fn parse_options() {
                     opts.seed = parse_count(value, 0, 2147483647, flag);
                 } otherwise {
                     when (flag == "--mode") {
-                        when (value != "barrier" and value != "eager") {
-                            usage("--mode must be barrier or eager");
+                        when (value != "barrier" and value != "eager" and value != "inline") {
+                            usage("--mode must be barrier, eager or inline");
                         }
                         opts.mode = value;
                     } otherwise {
@@ -146,7 +159,7 @@ fn build_world(opts) {
     return World{
         w: layout["w"], h: layout["h"], rows: layout["rows"], wall: layout["wall"],
         gold: layout["gold"], base: base, pos: pos, carry: carry, score: score,
-        active: active, tick: 0, cap: 3, rng: opts.seed, names: opts.roster
+        active: active, tick: 0, cap: 3, rng: opts.seed, names: opts.roster, inputs: 0
     };
 }
 
@@ -190,6 +203,10 @@ fn count_active(world) {
     return total;
 }
 
+fn is_human(world, id) {
+    return world.names[id] == "human";
+}
+
 # Validate one bot reply. "X" means the bot's error boundary caught a fault:
 # the bot is retired (it stays on the board as an obstacle) and the match
 # goes on. A reply that is not a legal move is treated the same way.
@@ -212,28 +229,31 @@ fn accept(world, reply, expected_id) {
     return move;
 }
 
-fn barrier_tick(world, inboxes, outboxes, events) {
+# The human's move for this tick: one stdin line, U/R/D/L/S in either case.
+# End of input or an unknown word means "stay"; a human is never retired.
+fn human_move(world, id, events) {
+    let line = input();
+    world.inputs = world.inputs + 1;
+    when (line == null) {
+        return "S";
+    }
+    let word = trim(line);
+    let upper = dict{"u": "U", "r": "R", "d": "D", "l": "L", "s": "S"};
+    when (has(upper, word)) {
+        word = upper[word];
+    }
+    when (rules.is_move(word)) {
+        return word;
+    }
+    push(events, "bad-input:" + str(id));
+    return "S";
+}
+
+# All moves of the tick are known: resolve them at once, then settle in id order.
+fn resolve_all(world, moves, events) {
     let n = len(world.pos);
-    let i = 0;
-    while (i < n) {
-        when (world.active[i]) {
-            send(inboxes[i], world.tick);
-        }
-        i = i + 1;
-    }
-    let moves = [];
-    i = 0;
-    while (i < n) {
-        when (world.active[i]) {
-            push(moves, accept(world, receive(outboxes[i]), i));
-        } otherwise {
-            push(moves, "-");
-        }
-        i = i + 1;
-    }
-    # Barrier passed: every reply of this tick is in. Resolve all at once.
     let target = rules.resolve(world.w, world.h, world.wall, world.pos, moves);
-    i = 0;
+    let i = 0;
     while (i < n) {
         let move = moves[i];
         when (target[i] == world.pos[i] and move != "S" and move != "-") {
@@ -249,6 +269,53 @@ fn barrier_tick(world, inboxes, outboxes, events) {
         }
         i = i + 1;
     }
+}
+
+fn barrier_tick(world, inboxes, outboxes, events) {
+    let n = len(world.pos);
+    let i = 0;
+    while (i < n) {
+        when (world.active[i] and not is_human(world, i)) {
+            send(inboxes[i], world.tick);
+        }
+        i = i + 1;
+    }
+    let moves = [];
+    i = 0;
+    while (i < n) {
+        when (not world.active[i]) {
+            push(moves, "-");
+        } otherwise {
+            when (is_human(world, i)) {
+                push(moves, human_move(world, i, events));
+            } otherwise {
+                push(moves, accept(world, receive(outboxes[i]), i));
+            }
+        }
+        i = i + 1;
+    }
+    # Barrier passed: every move of this tick is in. Resolve all at once.
+    resolve_all(world, moves, events);
+    return moves;
+}
+
+fn inline_tick(world, memos, events) {
+    let n = len(world.pos);
+    let moves = [];
+    let i = 0;
+    while (i < n) {
+        when (not world.active[i]) {
+            push(moves, "-");
+        } otherwise {
+            when (is_human(world, i)) {
+                push(moves, human_move(world, i, events));
+            } otherwise {
+                push(moves, accept(world, bots.think(i, world.names[i], world, memos[i]), i));
+            }
+        }
+        i = i + 1;
+    }
+    resolve_all(world, moves, events);
     return moves;
 }
 
@@ -259,9 +326,19 @@ fn eager_tick(world, inboxes, shared, events, order) {
     let i = 0;
     while (i < n) {
         push(moves, "-");
-        when (world.active[i]) {
+        when (world.active[i] and not is_human(world, i)) {
             send(inboxes[i], world.tick);
             pending = pending + 1;
+        }
+        i = i + 1;
+    }
+    # A human has already decided before the tick starts, so it arrives first.
+    i = 0;
+    while (i < n) {
+        when (world.active[i] and is_human(world, i)) {
+            moves[i] = human_move(world, i, events);
+            push(order, i);
+            rules.step_one(world, i, moves[i], events);
         }
         i = i + 1;
     }
@@ -279,7 +356,7 @@ fn eager_tick(world, inboxes, shared, events, order) {
     return moves;
 }
 
-fn play(world, opts, inboxes, outboxes, shared) {
+fn play(world, opts, inboxes, outboxes, shared, memos) {
     while (world.tick < opts.ticks) {
         when (count_active(world) == 0) {
             return "all-crashed";
@@ -291,7 +368,11 @@ fn play(world, opts, inboxes, outboxes, shared) {
         when (opts.mode == "barrier") {
             moves = barrier_tick(world, inboxes, outboxes, events);
         } otherwise {
-            moves = eager_tick(world, inboxes, shared, events, order);
+            when (opts.mode == "inline") {
+                moves = inline_tick(world, memos, events);
+            } otherwise {
+                moves = eager_tick(world, inboxes, shared, events, order);
+            }
         }
         when (world.tick % opts.respawn == 0 and rules.count_gold(world) < opts.gold_limit) {
             rules.spawn_gold(world, events);
@@ -343,10 +424,12 @@ while (b < n) {
 }
 emit_tick(world, [], [], []);
 
+# One task per bot, except in inline mode and for the human slot.
 let shared = channel();
 let inboxes = [];
 let outboxes = [];
 let tasks = [];
+let memos = [];
 b = 0;
 while (b < n) {
     let inbox = channel();
@@ -356,13 +439,18 @@ while (b < n) {
     }
     push(inboxes, inbox);
     push(outboxes, outbox);
-    push(tasks, spawn bots.run(b, opts.roster[b], world, inbox, outbox));
+    push(memos, bots.new_memo(b, opts.seed));
+    when (opts.mode == "inline" or opts.roster[b] == "human") {
+        push(tasks, null);
+    } otherwise {
+        push(tasks, spawn bots.run(b, opts.roster[b], world, inbox, outbox, opts.seed));
+    }
     b = b + 1;
 }
 
 let reason = "ticks";
 attempt {
-    reason = play(world, opts, inboxes, outboxes, shared);
+    reason = play(world, opts, inboxes, outboxes, shared, memos);
 } recover (problem) {
     emit "FAULT|" + problem.category + "|" + clean(problem.message);
     throw problem;
@@ -375,7 +463,17 @@ attempt {
 
 emit "END|" + reason + "|" + str(world.tick) + "|" + csv(world.score) + "|" + csv(winners(world));
 let decisions = [];
-each (task in tasks) {
-    push(decisions, join(task));
+b = 0;
+while (b < n) {
+    when (tasks[b] != null) {
+        push(decisions, join(tasks[b]));
+    } otherwise {
+        when (opts.roster[b] == "human") {
+            push(decisions, world.inputs);
+        } otherwise {
+            push(decisions, memos[b]["decisions"]);
+        }
+    }
+    b = b + 1;
 }
 emit "TASKS|" + csv(decisions);

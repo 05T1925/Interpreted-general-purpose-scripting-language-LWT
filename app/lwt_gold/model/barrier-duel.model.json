@@ -1,0 +1,27 @@
+{
+  "id": "gold-barrier-bfs-greedy-4t",
+  "spec_refs": [
+    "§11.3",
+    "§11.4",
+    "§11.5"
+  ],
+  "max_decisions": 60,
+  "tags": [
+    "s57",
+    "gold",
+    "barrier"
+  ],
+  "program_args": [
+    "app/lwt_gold/maps/duel.map",
+    "--bots",
+    "bfs,greedy",
+    "--ticks",
+    "4",
+    "--mode",
+    "barrier"
+  ],
+  "expected": {
+    "exit": 0,
+    "stdout": "GOLD|1|barrier|9|5|2|4|1\nROW|#########\nROW|#A.$$$.B#\nROW|#.#.$.#.#\nROW|#C.$.$.D#\nROW|#########\nBOT|0|A|bfs|10\nBOT|1|B|greedy|16\nTICK|0|-|10,16|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|1|R,L|11,15|0,0|0,0|12,13,14,22,30,32|-|-\nTICK|2|R,L|12,14|1,1|0,0|13,22,30,32|pick:0,pick:1|-\nTICK|3|R,L|12,14|1,1|0,0|13,22,30,32|block:0,block:1|-\nTICK|4|D,S|21,14|1,1|0,0|13,22,30,31,32|gold:31|-\nEND|ticks|4|0,0|0,1\nTASKS|4,4\n"
+  }
+}

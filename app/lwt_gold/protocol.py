@@ -136,7 +136,7 @@ class MatchBuilder:
             if m.header is not None or len(fields) != 7 or fields[0] != "1":
                 raise ProtocolError("GOLD header must come first, once, as GOLD|1|mode|w|h|bots|ticks|seed")
             mode = fields[1]
-            if mode not in ("barrier", "eager"):
+            if mode not in ("barrier", "eager", "inline"):
                 raise ProtocolError(f"unknown mode {mode!r}")
             w, h, n, ticks, seed = (int(v) for v in fields[2:])
             if not (1 <= n <= 4):
@@ -231,8 +231,8 @@ class MatchBuilder:
                 raise ProtocolError(f"cell {cell} is off the board or inside a wall")
         if len(set(frame.cells)) != n:
             raise ProtocolError("two bots share a cell")
-        if hdr.mode == "barrier" and frame.order:
-            raise ProtocolError("barrier frames carry no arrival order")
+        if hdr.mode != "eager" and frame.order:
+            raise ProtocolError(f"{hdr.mode} frames carry no arrival order")
         m.frames.append(frame)
 
 

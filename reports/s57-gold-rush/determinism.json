@@ -27,145 +27,161 @@
       {
         "policy": "fifo",
         "exit_code": 0,
-        "seconds": 1.966,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 1.307,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 305,
         "trace_choices_sha256": "272a8c0ee65f4200985b529ca4b42b0e3ee01606ae71928dd12eb7fc251c108d",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:1",
         "exit_code": 0,
-        "seconds": 1.817,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 1.235,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 343,
         "trace_choices_sha256": "bb5a7607bbef05ed9ac69e7d49d94d418e12430e79d6684406c632f14f258229",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:2",
         "exit_code": 0,
-        "seconds": 2.181,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 1.454,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 341,
         "trace_choices_sha256": "850138bbca0f0ad133c1498d6f4c0177e942285aa4f27ddf39aaf9fd5f868373",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:3",
         "exit_code": 0,
-        "seconds": 1.816,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 1.324,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 336,
         "trace_choices_sha256": "c96022fdbe90ef8d0631ec4137ee9068bd09a84eec746f6d9765ae0ddab581f1",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:7",
         "exit_code": 0,
-        "seconds": 1.583,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 1.913,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 333,
         "trace_choices_sha256": "2c4bd24ae747a4df506e0a3e17eb4a67b4c89cd5f00a6f2cd7f07c36cabfe756",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:42",
         "exit_code": 0,
-        "seconds": 1.694,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 1.865,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 341,
         "trace_choices_sha256": "6b5f9c828ac35a9a9d0f586b3a144cd0f0da813c1f6222ccb441bab21d4f9bd6",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:99",
         "exit_code": 0,
-        "seconds": 1.693,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 2.035,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 342,
         "trace_choices_sha256": "1de79c96fdbeb34a620c6cfb4466fc180578ac8cf16ef6c47f4a26d2de722371",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:2026",
         "exit_code": 0,
-        "seconds": 1.606,
-        "stdout_sha256": "36e5c5767f45dc8155db9cbdb559fcca3d61eaeb6e739bd88ec62547a23e77af",
+        "seconds": 2.536,
+        "stdout_sha256": "afd7aded2ca347eb8bfc2dbbd95be0dc67273df4dc05d77fedb1e9ac185a0d69",
         "stderr": "",
         "schedule_decisions": 344,
         "trace_choices_sha256": "72e5863a3d4d3ebb4ae693213cb9bb3bbe2843124a25399097c179f1083b4409",
         "end_scores": [
-          7,
           6,
-          4,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       }
     ],
@@ -179,167 +195,180 @@
       {
         "policy": "fifo",
         "exit_code": 0,
-        "seconds": 1.727,
-        "stdout_sha256": "8d51c390065f759f7f9787e06b1c738ebd0803e74dcdeeaad9e14a4d0faf1e22",
+        "seconds": 1.992,
+        "stdout_sha256": "51b13c41c61554980f11879fa1d91e3d22fa4a93e49e5457a1984ba0e9e1d9e0",
         "stderr": "",
         "schedule_decisions": 305,
         "trace_choices_sha256": "272a8c0ee65f4200985b529ca4b42b0e3ee01606ae71928dd12eb7fc251c108d",
         "end_scores": [
-          10,
-          7,
-          2,
+          6,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:1",
         "exit_code": 0,
-        "seconds": 1.749,
-        "stdout_sha256": "7733fafeae8c1397f634a4cba41584f5c5c9bd6910dc9f4b7c00c038485f2c26",
+        "seconds": 1.606,
+        "stdout_sha256": "d9300d0ca83e094b59c7542d9878464076459061223d7de02ac122fb65898714",
         "stderr": "",
         "schedule_decisions": 365,
         "trace_choices_sha256": "cfd7d60188d7ca21c13d2b44615febda3eb440a5cd3c01c1e666e20020dbaabd",
         "end_scores": [
-          8,
           6,
-          4,
-          6
+          9,
+          3,
+          9
         ],
         "winners": [
-          0
+          1,
+          3
         ]
       },
       {
         "policy": "random:2",
         "exit_code": 0,
-        "seconds": 1.452,
-        "stdout_sha256": "c5735cb3b18e3e88fe19472978aae5481cee1d289135338d83cff48e4e0100bd",
+        "seconds": 1.686,
+        "stdout_sha256": "471839fba92265befcdfc0d0b975d2b672085a8c7406549d5b983090dde2efb7",
         "stderr": "",
         "schedule_decisions": 376,
         "trace_choices_sha256": "ce5fab8a5b032de32582f357788f1bf87ce5911b6c9074b5861041332580d3c6",
         "end_scores": [
-          10,
-          6,
-          2,
+          9,
+          9,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1
         ]
       },
       {
         "policy": "random:3",
         "exit_code": 0,
-        "seconds": 1.885,
-        "stdout_sha256": "748edd9ee3c443751d692617e7c817790e4810764d609afb17c0267c71ab06ae",
+        "seconds": 1.691,
+        "stdout_sha256": "ce3626d45a8f5ff24c4bda2fdbd7bf8f1b1b8439921906917f2e9e09eb31465c",
         "stderr": "",
         "schedule_decisions": 373,
         "trace_choices_sha256": "958b0c89912c45a16948c5f02c9b821fa1e668ff85ec75452a71a213b1329d2d",
         "end_scores": [
-          7,
           6,
-          6,
-          6
+          9,
+          3,
+          9
         ],
         "winners": [
-          0
+          1,
+          3
         ]
       },
       {
         "policy": "random:7",
         "exit_code": 0,
-        "seconds": 2.004,
-        "stdout_sha256": "f6a14538349a1398b146d81d2266eb67b4f79b4f65976131dc3127e43e47c06a",
+        "seconds": 2.109,
+        "stdout_sha256": "56dfeea75dfd1c6814bfb2d2f6add66fccc7da6d81a3a3461d525676589d672c",
         "stderr": "",
         "schedule_decisions": 371,
         "trace_choices_sha256": "9f303972140b6e63377f4d5ea54da80b86e4d2e979f241e6a780b1d7beb6d6e7",
         "end_scores": [
-          7,
           6,
-          0,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:42",
         "exit_code": 0,
-        "seconds": 2.135,
-        "stdout_sha256": "e887da57eaea15abd43575b9784ba4b88f2285377f9915418340c4d43b37380f",
+        "seconds": 2.072,
+        "stdout_sha256": "dc4db30c79ae03d746abc9f622929b4c8212ca211644aab958c5e461e561df9c",
         "stderr": "",
         "schedule_decisions": 373,
         "trace_choices_sha256": "0ee01d94d183d56927299f4031c1bda10e951aa0566e46caa4d54bda30b29a2a",
         "end_scores": [
-          7,
           6,
           6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:99",
         "exit_code": 0,
-        "seconds": 2.409,
-        "stdout_sha256": "5832bbec670294ab8005f8884fca3073fc4b64db467619d2488c318163e283e7",
+        "seconds": 2.181,
+        "stdout_sha256": "33115af627076f1266e3c6b7c0cd9fe9abfb085673c83f8415809ff2d01d368b",
         "stderr": "",
         "schedule_decisions": 370,
         "trace_choices_sha256": "c0ca54598d97e33a6c9997a6feab7d8d72a4bcdea4a2654a3a4c5fef77b06aa5",
         "end_scores": [
-          10,
           6,
-          2,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       },
       {
         "policy": "random:2026",
         "exit_code": 0,
-        "seconds": 2.404,
-        "stdout_sha256": "59e3cc3dedeed48539ea7a99d544f07ef75f298ddc801085000c1a475cee1a74",
+        "seconds": 1.603,
+        "stdout_sha256": "de8b37578cab1621d3fb24199c23b6268a7f1fb5c3a2d75a5ba599e1c0735b41",
         "stderr": "",
         "schedule_decisions": 378,
         "trace_choices_sha256": "dbb60d602ef9af48cab7660fba56e9d8700fc6f0b22524298de68365a1de4329",
         "end_scores": [
-          10,
-          7,
-          2,
+          6,
+          6,
+          3,
           6
         ],
         "winners": [
-          0
+          0,
+          1,
+          3
         ]
       }
     ],
     "distinct_stdout": 8,
     "distinct_interleavings": 8,
-    "distinct_final_scores": 5,
+    "distinct_final_scores": 3,
     "all_exit_zero": true
   },
   "witness": {
     "baseline_policy": "fifo",
     "baseline_scores": [
-      10,
-      7,
-      2,
+      6,
+      6,
+      3,
       6
     ],
     "policy": "random:1",
     "scores": [
-      8,
       6,
-      4,
-      6
+      9,
+      3,
+      9
     ],
     "replay_exit_code": 0,
     "replay_byte_identical": true,
@@ -347,8 +376,14 @@
     "tampered_exit_code": 4,
     "tampered_stderr": "lwt: CliError: decision 4: chosen 1 not in ready [0, 2]"
   },
+  "inline_reference": {
+    "exit_code": 0,
+    "stdout_sha256": "57d7c2f95b36ec5292d71eb79b7eef5da99f624eff44404ccad41ddaa5ba5fb7",
+    "equal_to_barrier_except_header": true
+  },
   "verdict": {
     "barrier_schedule_independent": true,
+    "barrier_equals_inline_reference": true,
     "interleavings_really_differed": true,
     "eager_schedule_dependent": true,
     "witness_replays_and_tamper_is_refused": true

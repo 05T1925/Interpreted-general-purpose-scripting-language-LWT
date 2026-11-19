@@ -4,6 +4,8 @@
 # it waits for a tick number on its inbox, reads the shared World, and replies
 # [id, move, detail] on its outbox. Bots never write the World; only the
 # referee does, and in barrier mode only after every reply of the tick is in.
+# The inline referee calls `think` directly instead, with no task at all; it
+# is the sequential reference that barrier mode must match byte for byte.
 #
 # Error boundary: a strategy that raises (bug, bad index, throw) is caught by
 # the bot's own attempt/recover, reported as move "X" with the Error fields,
@@ -11,23 +13,43 @@
 
 import "rules.lwt" as rules;
 
-fn run(id, strategy, world, inbox, outbox) {
-    let memo = dict{"rng": 7919 * (id + 1) + 17, "decisions": 0, "last_pos": -1, "last_move": "S", "backoffs": 0};
+# Private memory of one bot. Every random choice a bot makes comes from this
+# generator, seeded from the match seed and the bot id, so --seed fixes the
+# whole match (gold spawns and bot coin flips alike).
+fn new_memo(id, seed) {
+    let rng = (seed * 7919 + (id + 1) * 104729 + 17) % 2147483648;
+    return dict{"rng": rng, "decisions": 0, "last_pos": -1, "last_move": "S", "backoffs": 0};
+}
+
+# One decision behind the bot's own error boundary. Returns the reply
+# [id, move, detail]; move "X" means the strategy raised and the bot retires.
+# Used by the bot task (run) and, without any task, by the inline referee.
+fn think(id, strategy, world, memo) {
+    let reply = [id, "S", ""];
+    attempt {
+        let move = back_off(id, world, memo, decide(id, strategy, world, memo));
+        put(memo, "last_pos", world.pos[id]);
+        put(memo, "last_move", move);
+        put(memo, "decisions", memo["decisions"] + 1);
+        reply = [id, move, ""];
+    } recover (problem) {
+        let where = str(problem.source) + ":" + str(problem.line);
+        reply = [id, "X", problem.category + ": " + problem.message + " (" + where + ")"];
+    }
+    return reply;
+}
+
+fn run(id, strategy, world, inbox, outbox, seed) {
+    let memo = new_memo(id, seed);
     let running = true;
     while (running) {
         let tick = receive(inbox);
         when (tick == null) {
             running = false;
         } otherwise {
-            attempt {
-                let move = back_off(id, world, memo, decide(id, strategy, world, memo));
-                put(memo, "last_pos", world.pos[id]);
-                put(memo, "last_move", move);
-                send(outbox, [id, move, ""]);
-                put(memo, "decisions", memo["decisions"] + 1);
-            } recover (problem) {
-                let where = str(problem.source) + ":" + str(problem.line);
-                send(outbox, [id, "X", problem.category + ": " + problem.message + " (" + where + ")"]);
+            let reply = think(id, strategy, world, memo);
+            send(outbox, reply);
+            when (reply[1] == "X") {
                 running = false;
             }
         }
