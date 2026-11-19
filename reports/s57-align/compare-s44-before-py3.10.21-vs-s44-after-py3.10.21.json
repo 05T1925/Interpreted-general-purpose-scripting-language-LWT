@@ -1,0 +1,27 @@
+{
+  "schema": "lwt-align-compare/1",
+  "base": "s44-before-py3.10.21",
+  "new": "s44-after-py3.10.21",
+  "same_python": true,
+  "cases": {
+    "arithmetic": {
+      "best_alignment": 1.571,
+      "median_over_depths": 1.627,
+      "single_depth0": 1.623,
+      "same_stdout": true
+    },
+    "array_scan": {
+      "best_alignment": 1.804,
+      "median_over_depths": 1.72,
+      "single_depth0": 1.696,
+      "same_stdout": true
+    },
+    "dict_counts": {
+      "best_alignment": 1.705,
+      "median_over_depths": 1.679,
+      "single_depth0": 2.75,
+      "same_stdout": true
+    }
+  },
+  "note": "best_alignment compares each side at its own best depth and is the figure to quote; single_depth0 is what one fixed-depth measurement would have reported"
+}

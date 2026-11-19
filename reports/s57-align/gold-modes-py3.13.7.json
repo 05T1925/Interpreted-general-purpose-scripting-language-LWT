@@ -1,0 +1,214 @@
+{
+  "schema": "lwt-align-sweep/1",
+  "tool": "python tools/align_sweep.py",
+  "label": "gold-modes-py3.13.7",
+  "generated_at_utc": "2026-11-19T10:58:10Z",
+  "runtime": {
+    "rev": "worktree",
+    "commit": null
+  },
+  "lwt_version": "0.3.0",
+  "python": {
+    "version": "3.13.7",
+    "implementation": "CPython",
+    "note": "3.13 before 3.13.13: chunk freed on every boundary return (gh-142183)"
+  },
+  "platform": "Windows",
+  "settings": {
+    "depths": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140,
+      150
+    ],
+    "step": 10,
+    "repeats": 3,
+    "warmups": 2,
+    "slow_factor": 1.6
+  },
+  "cases": {
+    "inline": {
+      "program": "app/lwt_gold/gold.lwt",
+      "args": [
+        "app/lwt_gold/maps/arena.map",
+        "--ticks",
+        "30",
+        "--mode",
+        "inline"
+      ],
+      "stdout_sha256": "2e9291e2e212a1d1750fac62675cb8577fe54985e6fa915304dc8893320254a7",
+      "per_depth": [
+        {
+          "depth": 0,
+          "ms": 562.183
+        },
+        {
+          "depth": 10,
+          "ms": 545.427
+        },
+        {
+          "depth": 20,
+          "ms": 358.635
+        },
+        {
+          "depth": 30,
+          "ms": 370.724
+        },
+        {
+          "depth": 40,
+          "ms": 374.864
+        },
+        {
+          "depth": 50,
+          "ms": 438.218
+        },
+        {
+          "depth": 60,
+          "ms": 501.176
+        },
+        {
+          "depth": 70,
+          "ms": 420.097
+        },
+        {
+          "depth": 80,
+          "ms": 461.298
+        },
+        {
+          "depth": 90,
+          "ms": 390.601
+        },
+        {
+          "depth": 100,
+          "ms": 366.075
+        },
+        {
+          "depth": 110,
+          "ms": 360.495
+        },
+        {
+          "depth": 120,
+          "ms": 525.594
+        },
+        {
+          "depth": 130,
+          "ms": 813.233
+        },
+        {
+          "depth": 140,
+          "ms": 474.836
+        },
+        {
+          "depth": 150,
+          "ms": 495.391
+        }
+      ],
+      "min_ms": 358.635,
+      "median_ms": 449.758,
+      "max_ms": 813.233,
+      "spread": 2.268,
+      "depth0_ms": 562.183,
+      "best_depth": 20,
+      "slow_depths": [
+        130
+      ]
+    },
+    "barrier": {
+      "program": "app/lwt_gold/gold.lwt",
+      "args": [
+        "app/lwt_gold/maps/arena.map",
+        "--ticks",
+        "30",
+        "--mode",
+        "barrier"
+      ],
+      "stdout_sha256": "b3b285408cf39a33bc33b85929ed8a63bb60259570fea395a0bf72ed712e88d6",
+      "per_depth": [
+        {
+          "depth": 0,
+          "ms": 353.272
+        },
+        {
+          "depth": 10,
+          "ms": 350.719
+        },
+        {
+          "depth": 20,
+          "ms": 343.511
+        },
+        {
+          "depth": 30,
+          "ms": 362.617
+        },
+        {
+          "depth": 40,
+          "ms": 378.513
+        },
+        {
+          "depth": 50,
+          "ms": 462.178
+        },
+        {
+          "depth": 60,
+          "ms": 508.435
+        },
+        {
+          "depth": 70,
+          "ms": 471.459
+        },
+        {
+          "depth": 80,
+          "ms": 452.424
+        },
+        {
+          "depth": 90,
+          "ms": 388.125
+        },
+        {
+          "depth": 100,
+          "ms": 389.84
+        },
+        {
+          "depth": 110,
+          "ms": 375.378
+        },
+        {
+          "depth": 120,
+          "ms": 359.963
+        },
+        {
+          "depth": 130,
+          "ms": 354.446
+        },
+        {
+          "depth": 140,
+          "ms": 345.927
+        },
+        {
+          "depth": 150,
+          "ms": 339.939
+        }
+      ],
+      "min_ms": 339.939,
+      "median_ms": 368.998,
+      "max_ms": 508.435,
+      "spread": 1.496,
+      "depth0_ms": 353.272,
+      "best_depth": 150,
+      "slow_depths": []
+    }
+  },
+  "upstream": "https://github.com/python/cpython/issues/142183"
+}

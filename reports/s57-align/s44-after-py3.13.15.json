@@ -1,0 +1,284 @@
+{
+  "schema": "lwt-align-sweep/1",
+  "tool": "python tools/align_sweep.py",
+  "label": "s44-after-py3.13.15",
+  "generated_at_utc": "2026-11-19T10:56:09Z",
+  "runtime": {
+    "rev": "f21f474",
+    "commit": "f21f4745518e53c48e577402baf8c188e4d1505b"
+  },
+  "lwt_version": "0.1.0",
+  "python": {
+    "version": "3.13.15",
+    "implementation": "CPython",
+    "note": "3.13.13+: one chunk cached per thread (gh-142183 fixed)"
+  },
+  "platform": "Windows",
+  "settings": {
+    "depths": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140,
+      150
+    ],
+    "step": 10,
+    "repeats": 3,
+    "warmups": 2,
+    "slow_factor": 1.6
+  },
+  "cases": {
+    "arithmetic": {
+      "program": "bench/arithmetic.lwt",
+      "args": [
+        "5000"
+      ],
+      "stdout_sha256": "51ca0a4ba8cbfea38e58ee9bd5bc4bb108b4fe682f0b8d0333fa2f4c45c56cd0",
+      "per_depth": [
+        {
+          "depth": 0,
+          "ms": 25.898
+        },
+        {
+          "depth": 10,
+          "ms": 25.666
+        },
+        {
+          "depth": 20,
+          "ms": 24.526
+        },
+        {
+          "depth": 30,
+          "ms": 24.837
+        },
+        {
+          "depth": 40,
+          "ms": 26.295
+        },
+        {
+          "depth": 50,
+          "ms": 26.016
+        },
+        {
+          "depth": 60,
+          "ms": 26.52
+        },
+        {
+          "depth": 70,
+          "ms": 26.874
+        },
+        {
+          "depth": 80,
+          "ms": 26.413
+        },
+        {
+          "depth": 90,
+          "ms": 26.115
+        },
+        {
+          "depth": 100,
+          "ms": 24.688
+        },
+        {
+          "depth": 110,
+          "ms": 27.324
+        },
+        {
+          "depth": 120,
+          "ms": 24.933
+        },
+        {
+          "depth": 130,
+          "ms": 26.088
+        },
+        {
+          "depth": 140,
+          "ms": 25.343
+        },
+        {
+          "depth": 150,
+          "ms": 26.624
+        }
+      ],
+      "min_ms": 24.526,
+      "median_ms": 26.052,
+      "max_ms": 27.324,
+      "spread": 1.114,
+      "depth0_ms": 25.898,
+      "best_depth": 20,
+      "slow_depths": []
+    },
+    "array_scan": {
+      "program": "bench/array_scan.lwt",
+      "args": [
+        "5000"
+      ],
+      "stdout_sha256": "3ad7a7b6d8d480262a56d39d52c6d3a4a862aaaef07d189c92b6b3f12bcde24f",
+      "per_depth": [
+        {
+          "depth": 0,
+          "ms": 86.108
+        },
+        {
+          "depth": 10,
+          "ms": 84.916
+        },
+        {
+          "depth": 20,
+          "ms": 83.856
+        },
+        {
+          "depth": 30,
+          "ms": 83.35
+        },
+        {
+          "depth": 40,
+          "ms": 85.823
+        },
+        {
+          "depth": 50,
+          "ms": 89.115
+        },
+        {
+          "depth": 60,
+          "ms": 88.85
+        },
+        {
+          "depth": 70,
+          "ms": 86.46
+        },
+        {
+          "depth": 80,
+          "ms": 88.676
+        },
+        {
+          "depth": 90,
+          "ms": 84.554
+        },
+        {
+          "depth": 100,
+          "ms": 84.424
+        },
+        {
+          "depth": 110,
+          "ms": 87.395
+        },
+        {
+          "depth": 120,
+          "ms": 86.041
+        },
+        {
+          "depth": 130,
+          "ms": 82.581
+        },
+        {
+          "depth": 140,
+          "ms": 85.573
+        },
+        {
+          "depth": 150,
+          "ms": 85.259
+        }
+      ],
+      "min_ms": 82.581,
+      "median_ms": 85.698,
+      "max_ms": 89.115,
+      "spread": 1.079,
+      "depth0_ms": 86.108,
+      "best_depth": 130,
+      "slow_depths": []
+    },
+    "dict_counts": {
+      "program": "bench/dict_counts.lwt",
+      "args": [
+        "5000"
+      ],
+      "stdout_sha256": "c9c48f6b4fa416d59b2a2e59daae0166cf120f28c385a846ee0bf235d1750196",
+      "per_depth": [
+        {
+          "depth": 0,
+          "ms": 69.921
+        },
+        {
+          "depth": 10,
+          "ms": 69.493
+        },
+        {
+          "depth": 20,
+          "ms": 66.972
+        },
+        {
+          "depth": 30,
+          "ms": 72.527
+        },
+        {
+          "depth": 40,
+          "ms": 71.123
+        },
+        {
+          "depth": 50,
+          "ms": 76.978
+        },
+        {
+          "depth": 60,
+          "ms": 75.487
+        },
+        {
+          "depth": 70,
+          "ms": 74.715
+        },
+        {
+          "depth": 80,
+          "ms": 75.234
+        },
+        {
+          "depth": 90,
+          "ms": 68.778
+        },
+        {
+          "depth": 100,
+          "ms": 75.007
+        },
+        {
+          "depth": 110,
+          "ms": 73.632
+        },
+        {
+          "depth": 120,
+          "ms": 71.391
+        },
+        {
+          "depth": 130,
+          "ms": 71.594
+        },
+        {
+          "depth": 140,
+          "ms": 73.263
+        },
+        {
+          "depth": 150,
+          "ms": 72.612
+        }
+      ],
+      "min_ms": 66.972,
+      "median_ms": 72.57,
+      "max_ms": 76.978,
+      "spread": 1.149,
+      "depth0_ms": 69.921,
+      "best_depth": 20,
+      "slow_depths": []
+    }
+  },
+  "upstream": "https://github.com/python/cpython/issues/142183"
+}
