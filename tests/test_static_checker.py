@@ -369,5 +369,36 @@ class DictStaticCheckerTests(unittest.TestCase):
         self.assertEqual(codes, ["STC040"])
 
 
+class QualifiedSpawnCheckerTests(unittest.TestCase):
+    """S57: `spawn alias.f(...)` used to crash --check with a Python traceback.
+
+    The analyzer handed a SpawnExpression to resolve_module_call, which reads
+    `.member` (a ModuleCallExpression field). Found by app/lwt_gold, the first
+    application that spawns a module function.
+    """
+
+    def check(self, main_source: str) -> subprocess.CompletedProcess[bytes]:
+        with tempfile.TemporaryDirectory(prefix="lwt spawn 雪 ") as folder:
+            root = Path(folder)
+            (root / "lib.lwt").write_text("fn f(x) {\n    return x + 1;\n}\n", encoding="utf-8")
+            (root / "main.lwt").write_text(main_source, encoding="utf-8")
+            return run_lwt("--check", "--format=json", str(root / "main.lwt"))
+
+    def test_valid_qualified_spawn_passes_without_traceback(self) -> None:
+        result = self.check('import "lib.lwt" as m;\nlet t = spawn m.f(1);\npush([], spawn m.f(2));\nemit join(t);\n')
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertEqual(decode_json(result)["diagnostics"], [])
+
+    def test_qualified_spawn_reports_member_arity_and_alias(self) -> None:
+        result = self.check(
+            'import "lib.lwt" as m;\nlet a = spawn m.g(1);\nlet b = spawn m.f(1, 2);\nlet c = spawn z.f(1);\n'
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn(b"Traceback", result.stderr)
+        found = [(item["code"], item["line"]) for item in decode_json(result)["diagnostics"]]
+        self.assertEqual(found, [("E-SPAWN-001", 2), ("E-SPAWN-002", 3), ("E-SPAWN-001", 4)])
+
+
 if __name__ == "__main__":
     unittest.main()

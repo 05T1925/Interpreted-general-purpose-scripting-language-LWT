@@ -54,7 +54,7 @@ class LanguageServiceTests(unittest.TestCase):
         self.assertEqual(definition["uri"], doc.uri)
         self.assertEqual(definition["range"]["start"], {"line": 1, "character": 3})
         line, character = position_of(text, "len")
-        self.assertEqual(self.service.hover(doc.uri, line, character)["contents"]["value"], "built-in len(string_or_array) -> integer")
+        self.assertEqual(self.service.hover(doc.uri, line, character)["contents"]["value"], "built-in len(string_array_or_dict) -> integer")
         line, character = position_of(text, "Task", 1)
         self.assertEqual(self.service.definition(doc.uri, line, character)["range"]["start"], {"line": 0, "character": 7})
         line, character = position_of(text, "person", 1)
@@ -222,6 +222,36 @@ class LanguageServiceTests(unittest.TestCase):
         self.assertEqual(utf16_character_to_codepoint("a😀b", 3), 2)
         self.assertIsNone(utf16_character_to_codepoint("a😀b", 2))
         self.assertEqual(codepoint_to_utf16_character("a😀b", 2), 3)
+
+    def test_s57_qualified_spawn_has_definition_and_does_not_crash(self) -> None:
+        # S57: the language service passed a SpawnExpression to
+        # resolve_module_call and raised AttributeError on `.member`.
+        main = self.open("main.lwt", 'import "lib.lwt" as m;\nlet t = spawn m.work(1);\nemit join(t);\n')
+        self.open("lib.lwt", "fn work(x) {\n    return x;\n}\n")
+        diagnostics = self.service.analyze_open_documents()
+        self.assertEqual(diagnostics[main.uri], [])
+        line, character = position_of(main.text, "work")
+        definition = self.service.definition(main.uri, line, character)
+        self.assertEqual(definition["range"]["start"], {"line": 0, "character": 3})
+        self.assertEqual(self.service.hover(main.uri, line, character)["contents"]["value"], "fn work(x)")
+        line, character = position_of(main.text, "join")
+        self.assertEqual(
+            self.service.hover(main.uri, line, character)["contents"]["value"],
+            "built-in join(task) -> task result; rethrows the task's error",
+        )
+
+    def test_s57_every_builtin_has_hover_text(self) -> None:
+        # S57: 14 of 24 built-ins (S42 dict/error, S43 concurrency) had no
+        # hover entry, so analyzing any program that called them crashed.
+        from lwt.builtin_signatures import BUILTIN_ARITIES
+        from lwt.language_service import BUILTIN_HOVER
+
+        self.assertEqual(sorted(BUILTIN_HOVER), sorted(BUILTIN_ARITIES))
+        text = 'let d = dict{"a": 1};\nput(d, "b", 2);\nemit keys(d);\nlet c = channel();\nsend(c, 1);\nemit receive(c);\nclose(c);\n'
+        doc = self.open("dict and channel.lwt", text)
+        self.assertEqual(self.service.analyze_open_documents()[doc.uri], [])
+        line, character = position_of(text, "keys")
+        self.assertIn("insertion order", self.service.hover(doc.uri, line, character)["contents"]["value"])
 
 
 if __name__ == "__main__":

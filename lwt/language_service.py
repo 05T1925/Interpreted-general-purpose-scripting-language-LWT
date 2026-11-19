@@ -21,7 +21,13 @@ from .lsp_documents import (
     source_position,
     utf16_character_to_codepoint,
 )
-from .modules import ModuleGraph, ModuleUnit, load_module_graph, resolve_module_call
+from .modules import (
+    ModuleGraph,
+    ModuleUnit,
+    load_module_graph,
+    resolve_module_call,
+    resolve_qualified_function,
+)
 
 
 SYMBOL_KIND = {
@@ -60,14 +66,38 @@ BUILTIN_HOVER = {
     "input": "built-in input() -> string | null",
     "args": "built-in args() -> array of program argument strings",
     "read_text": "built-in read_text(path) -> string",
-    "len": "built-in len(string_or_array) -> integer",
+    "len": "built-in len(string_array_or_dict) -> integer",
     "split": "built-in split(text, separator) -> array of strings",
     "trim": "built-in trim(text) -> string",
-    "to_int": "built-in to_int(text) -> integer | null",
+    "to_int": "built-in to_int(text) -> integer; RuntimeError unless -?[0-9]+",
     "str": "built-in str(value) -> string",
     "push": "built-in push(array, value) -> null",
     "fail": "built-in fail(message) -> never; raises RuntimeError",
+    # S57: the S42 dict/error and S43 concurrency built-ins were added to
+    # BUILTIN_ARITIES but not here, so hovering (or merely analyzing) any
+    # program that called them raised KeyError. Keep both tables in step;
+    # tests/test_language_service.py asserts the key sets are equal.
+    "keys": "built-in keys(dict) -> array of keys in insertion order",
+    "values": "built-in values(dict) -> array of values in insertion order",
+    "items": "built-in items(dict) -> array of [key, value] arrays",
+    "has": "built-in has(dict, key) -> boolean",
+    "get": "built-in get(dict, key, default) -> value or default",
+    "put": "built-in put(dict, key, value) -> null",
+    "delete": "built-in delete(dict, key) -> boolean",
+    "error": "built-in error(category, message) -> Error value for throw",
+    "yield": "built-in yield() -> null; the explicit scheduling point",
+    "channel": "built-in channel() -> new unbounded FIFO channel",
+    "send": "built-in send(channel, value) -> null",
+    "receive": "built-in receive(channel) -> oldest value; blocks when empty, null once closed and drained",
+    "close": "built-in close(channel) -> null; idempotent",
+    "join": "built-in join(task) -> task result; rethrows the task's error",
 }
+
+
+def _builtin_hover(name: str) -> str:
+    """Hover text for a built-in; never raises for a name the runtime knows."""
+
+    return BUILTIN_HOVER.get(name, f"built-in {name}(...)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -532,7 +562,9 @@ def _build_features(unit: ModuleUnit, text: str) -> DocumentFeatures:
                 if alias_ref is not None:
                     definitions[(expression.alias.location.line, expression.alias.location.column)] = alias_ref
                     hovers[(expression.alias.location.line, expression.alias.location.column)] = hovers[(alias_ref.line, alias_ref.column)]
-                resolution = resolve_module_call(unit, expression)  # type: ignore[arg-type]
+                resolution = resolve_qualified_function(
+                    unit, expression.alias.name, expression.callee.name
+                )
                 target_decl = resolution.declaration
                 if target_decl is not None:
                     ref = definition(target_decl.name)
@@ -541,7 +573,7 @@ def _build_features(unit: ModuleUnit, text: str) -> DocumentFeatures:
             else:
                 declaration = by_name.get(name)
                 if name in BUILTIN_ARITIES:
-                    hovers[(expression.callee.location.line, expression.callee.location.column)] = BUILTIN_HOVER[name]
+                    hovers[(expression.callee.location.line, expression.callee.location.column)] = _builtin_hover(name)
                 elif declaration is not None:
                     ref = definition(declaration.name)
                     definitions[(expression.callee.location.line, expression.callee.location.column)] = ref
@@ -551,7 +583,7 @@ def _build_features(unit: ModuleUnit, text: str) -> DocumentFeatures:
             name = expression.callee.name
             declaration = by_name.get(name)
             if name in BUILTIN_ARITIES:
-                hovers[(expression.callee.location.line, expression.callee.location.column)] = BUILTIN_HOVER[name]
+                hovers[(expression.callee.location.line, expression.callee.location.column)] = _builtin_hover(name)
             elif declaration is not None:
                 ref = definition(declaration.name)
                 definitions[(expression.callee.location.line, expression.callee.location.column)] = ref

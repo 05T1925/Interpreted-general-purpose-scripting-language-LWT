@@ -39,7 +39,7 @@ from .ast_nodes import (
 from .builtin_signatures import BUILTIN_ARITIES, BUILTIN_NAMES
 from .errors import SourceLocation
 from .lexer import TokenKind
-from .modules import ModuleGraph, ModuleUnit, resolve_module_call
+from .modules import ModuleGraph, ModuleUnit, resolve_module_call, resolve_qualified_function
 
 
 @dataclass(frozen=True, slots=True)
@@ -379,7 +379,9 @@ class _Analyzer:
             # a static diagnostic only; concurrency correctness is not checked.
             name = expression.callee.name
             if expression.alias is not None:
-                resolution = resolve_module_call(unit, expression)  # type: ignore[arg-type]
+                resolution = resolve_qualified_function(
+                    unit, expression.alias.name, expression.callee.name
+                )
                 target_declaration = resolution.declaration
                 if resolution.problem == "alias":
                     self._report(

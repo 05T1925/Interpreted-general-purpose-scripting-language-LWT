@@ -45,7 +45,21 @@ def resolve_module_call(
 ) -> ModuleCallResolution:
     """Resolve a qualified function against the import alias in its own file."""
 
-    target = unit.imports.get(expression.alias.name)
+    return resolve_qualified_function(unit, expression.alias.name, expression.member.name)
+
+
+def resolve_qualified_function(
+    unit: ModuleUnit, alias_name: str, member_name: str
+) -> ModuleCallResolution:
+    """Resolve ``alias.member`` by name.
+
+    Shared by qualified calls (``m.f(...)``, member in ``.member``) and
+    qualified spawns (``spawn m.f(...)``, member in ``.callee``). S57: the
+    static checker and the language service used to pass a SpawnExpression
+    to ``resolve_module_call`` and crashed on the missing ``.member``.
+    """
+
+    target = unit.imports.get(alias_name)
     if target is None:
         return ModuleCallResolution(None, None, "alias")
     declaration = next(
@@ -53,7 +67,7 @@ def resolve_module_call(
             item
             for item in target.program.items
             if isinstance(item, FunctionDeclaration)
-            and item.name.name == expression.member.name
+            and item.name.name == member_name
         ),
         None,
     )
