@@ -18,8 +18,8 @@
 #
 # stdout protocol (one record per line, fields separated by "|"):
 #   GOLD|1|mode|w|h|bots|ticks|seed      ROW|<map row>      BOT|id|letter|name|base
-#   CRASH|tick|id|message
-#   TICK|t|moves|cells|carry|score|gold|events|order
+#   CRASH|tick|id|message                (precedes the TICK line of that tick)
+#   TICK|t|moves|cells|carry|score|gold|events|order   (t = 0 is the opening)
 #   END|reason|t|scores|winners          TASKS|decisions per bot
 # Python only reads and draws these lines; it never recomputes a rule.
 
@@ -296,11 +296,17 @@ fn play(world, opts, inboxes, outboxes, shared) {
         when (world.tick % opts.respawn == 0 and rules.count_gold(world) < opts.gold_limit) {
             rules.spawn_gold(world, events);
         }
-        emit "TICK|" + str(world.tick) + "|" + csv(moves) + "|" + csv(world.pos) + "|"
-            + csv(world.carry) + "|" + csv(world.score) + "|" + csv(rules.gold_cells(world)) + "|"
-            + csv(events) + "|" + csv(order);
+        emit_tick(world, moves, events, order);
     }
     return "ticks";
+}
+
+# One frame. Tick 0 is the opening position (no moves, no events), so a
+# viewer never has to derive any state from the map itself.
+fn emit_tick(world, moves, events, order) {
+    emit "TICK|" + str(world.tick) + "|" + csv(moves) + "|" + csv(world.pos) + "|"
+        + csv(world.carry) + "|" + csv(world.score) + "|" + csv(rules.gold_cells(world)) + "|"
+        + csv(events) + "|" + csv(order);
 }
 
 fn winners(world) {
@@ -335,6 +341,7 @@ while (b < n) {
     emit "BOT|" + str(b) + "|" + rules.base_letters()[b] + "|" + opts.roster[b] + "|" + str(world.base[b]);
     b = b + 1;
 }
+emit_tick(world, [], [], []);
 
 let shared = channel();
 let inboxes = [];

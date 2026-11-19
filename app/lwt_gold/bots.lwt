@@ -67,7 +67,7 @@ fn back_off(id, world, memo, move) {
 
 fn decide(id, strategy, world, memo) {
     when (strategy == "greedy") {
-        return greedy(id, world);
+        return greedy(id, world, memo);
     }
     when (strategy == "bfs") {
         return bfs_move(id, world);
@@ -76,7 +76,7 @@ fn decide(id, strategy, world, memo) {
         return wander(id, world, memo);
     }
     when (strategy == "faulty") {
-        return faulty(id, world);
+        return faulty(id, world, memo);
     }
     throw error("BotConfig", "unknown strategy " + strategy);
 }
@@ -123,30 +123,42 @@ fn nearest(w, from, cells) {
     return best;
 }
 
-# Greedy: step that shrinks the Manhattan distance to the nearest goal,
-# otherwise a sideways step that keeps it, otherwise stay. It ignores walls
-# beyond the next cell, which is exactly where it gets stuck.
-fn greedy(id, world) {
+# Greedy: rank each legal step by Manhattan distance to the nearest goal
+# (closer < same < farther) and avoid stepping straight back to the cell it
+# just left unless that is the only way out. Without a map-wide view it still
+# wanders around walls; that weakness is what the BFS bot is measured against.
+fn greedy(id, world, memo) {
     let here = world.pos[id];
     let goal = nearest(world.w, here, goals(id, world));
     when (goal < 0) {
         return "S";
     }
     let now = manhattan(world.w, here, goal);
-    let sideways = "S";
+    let back = memo["last_pos"];
+    let best = "S";
+    let best_rank = 99;
     each (d in rules.dirs()) {
         let next = rules.propose(world.w, world.h, world.wall, here, d);
         when (next != here) {
             let after = manhattan(world.w, next, goal);
+            let rank = 2;
             when (after < now) {
-                return d;
+                rank = 0;
+            } otherwise {
+                when (after == now) {
+                    rank = 1;
+                }
             }
-            when (after == now and sideways == "S") {
-                sideways = d;
+            when (next == back) {
+                rank = rank + 3;
+            }
+            when (rank < best_rank) {
+                best = d;
+                best_rank = rank;
             }
         }
     }
-    return sideways;
+    return best;
 }
 
 # BFS: shortest path around walls and around the other bots' current cells.
@@ -214,7 +226,7 @@ fn bfs_move(id, world) {
 fn wander(id, world, memo) {
     let here = world.pos[id];
     when (world.carry[id] >= world.cap) {
-        return greedy(id, world);
+        return greedy(id, world, memo);
     }
     let legal = [];
     each (d in rules.dirs()) {
@@ -236,10 +248,10 @@ fn wander(id, world, memo) {
 
 # Faulty: a greedy bot with a deliberately injected defect, used to show
 # crash isolation. After tick 12 its "sensor" reads one slot past the end.
-fn faulty(id, world) {
+fn faulty(id, world, memo) {
     when (world.tick > 12) {
         let reading = world.score[len(world.score)];
         return str(reading);
     }
-    return greedy(id, world);
+    return greedy(id, world, memo);
 }
