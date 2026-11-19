@@ -26,11 +26,13 @@
 
 > **S56（2026-11-17，执行窗口，v0.3.0 正式发布、PPT 校准与人机分工证据）：** 本人裁决 A=main、B=授权推送 main 与附注标签、C=GUI 不执行、D=写明“LWT：刘文涛”。PPT 第 1/6/7/15/18/20/21 页 7 处过期文案按任务书原文替换（第 6 页补“用 LWT 测试 LWT”），COM 重渲染 21/21、0 空白、第 10 页 12 点，SHA `32948385…`→`76e4ea39…`；新增 [CHANGELOG.md](CHANGELOG.md)（Keep a Changelog 1.1.0，0.2 单独说明不发布）与[人机分工证据表](docs/human-agent-collaboration.md)（11 条复核抓到 AI 错误的实例逐条核对原文，其中 2 条在打标签后发现；`v0.3.0` 标签提交的四格 CI 因打包守卫假设本地有 `main` 而失败，已记录、不发 v0.3.1）；附注标签 `v0.1.0`（`5027860`）/ `v0.3.0`。语义、401 项黑盒期望不变，未新增 test 方法，unittest 保持 **758**。GUI A–E 仍 `REGISTERED 0/5`；平台 `uploaded=false`；不建 GitHub Release（标签即发布点）。报告见 [S56 报告](docs/s56-release.md)。
 
+> **S57（2026-11-19，规划复核窗口直接实现，本地功能分支 `feature/s57-gold-rush`）：** 新增 [LWT 金矿争夺](docs/s57-gold-rush.md)：最多 4 个机器人各是一个 `spawn` 任务，裁判只经通道通信；barrier 结算在 8 种调度（8 种不同交错）下 stdout 逐字节一致，eager 对照组 8 种输出、5 种终局比分；见证轨迹重放逐字节一致、篡改后拒绝（退出 4）；故障机器人第 13 帧被自身错误边界接住退赛；规则 LWT 原生自测 27/27。新应用反过来测出两处工具链缺陷并已修复：`--check`/LSP 遇模块限定 `spawn` 抛 traceback；LSP 14/24 个内置无悬停文本致 `KeyError`。unittest 758→776（检查器/LSP 回归 4 + 打包守卫 1 + 游戏 13）。PPT 未改；推送、合入与发版待本人决定。
+
 ## 目标与课程评分
 
 依据[作业原文](大作业内容.md)，交付 LWT 解释型通用脚本语言及解释器、完整黑盒测试、LWT/Python 性能比较、人类与 Agent 开发指南、至少 200 行的 Agent 编写 LWT 应用及开发记录、Git 历史、介绍 PPT 和线下答辩。评分为解释器 20、测试 20、性能 10、指南 20、LWT 应用 30 分。
 
-课程应用包括 app/log_report.lwt（S42 dict 计数改造后 243 行有效 LWT，输出字节不变）以及 app/lwt_snake/game.lwt（313 行有效 LWT）。Python/Tkinter 前端、原 Python 贪吃蛇和编辑器插件是展示/开发工具；LWT Snake 的 Python 部分负责桥接、回放控制与绘图，规则仍由 LWT 计算。
+课程应用包括 app/log_report.lwt（S42 dict 计数改造后 243 行有效 LWT，输出字节不变）以及 app/lwt_snake/game.lwt（313 行有效 LWT）；S57 新增 app/lwt_gold/（`gold.lwt` 250、`rules.lwt` 178、`bots.lwt` 163 行有效 LWT，语言内并发、模块、throw/finally 全用上）。Python/Tkinter 前端、原 Python 贪吃蛇和编辑器插件是展示/开发工具；LWT Snake 的 Python 部分负责桥接、回放控制与绘图，规则仍由 LWT 计算。
 
 ## 当前 Git 快照
 

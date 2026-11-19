@@ -226,3 +226,18 @@
 | 现场人工 GUI A–E | 无 | 仍不执行；保持 `REGISTERED 0/5`、`NOT_RUN` | 未验证 |
 
 **重要（S56）**：本阶段不改语言语义与黑盒期望；GitHub Release 未建（无 token，标签即发布点）；平台上传 `uploaded=false`；教师线下验收尚未发生。报告见 [s56-release.md](s56-release.md)。
+
+## S57 LWT 金矿争夺与工具链两处崩溃修复（规划复核窗口直接实现；本地功能分支 `feature/s57-gold-rush`）
+
+| 交付项 | 仓库位置 | 本轮检查方式 | 状态 |
+|---|---|---|---|
+| 并发游戏 | `app/lwt_gold/`（`gold.lwt` 250 / `rules.lwt` 178 / `bots.lwt` 163 有效行） | 每个机器人一个 `spawn` 任务；barrier 8 种交错 1 种输出、eager 8 种输出 5 种比分；见证重放逐字节一致、篡改拒绝退出 4 | 完成 |
+| LWT 原生规则自测 | `app/lwt_gold/rules_selftest.lwt` | `python -m lwt app/lwt_gold/rules_selftest.lwt` → 27/27 | 完成 |
+| 工具链缺陷 | `lwt/analyzer.py`、`lwt/language_service.py`、`lwt/modules.py` | `--check`/LSP 遇 `spawn m.f(...)` 抛 traceback；LSP 14/24 个内置无悬停文本致 `KeyError`；先红后绿的回归 4 项 | 已修复 |
+| 打包守卫 | `tools/build_submission.py` | 守卫改用 bundle 的 `HEAD` 核对最终提交；原先读 `refs/heads/main`，在功能分支与标签检出（v0.3.0 标签 CI 变红的根因）下必然判“包落后”；回归 1 项覆盖两种检出 | 已修复 |
+| 当前计数 | `docs/delivery-manifest.json` | **401 黑盒 / 776 unittest / 21 页**；758→776 = 检查器/LSP 回归 4 + 打包守卫 1 + 金矿争夺 13 | 已同步 |
+| PPT | `slides/LWT介绍.pptx` | 未改：第 18、21 页仍是 v0.3.0 的 758，且无金矿争夺页 | 待本人决定 |
+| 观战器目视 | `python -m app.lwt_gold view` | 仅控件几何检查与 Tk 自动化测试；人眼未看 | 未验证 |
+| 现场人工 GUI A–E | 无 | 仍不执行；保持 `REGISTERED 0/5`、`NOT_RUN` | 未验证 |
+
+**重要（S57）**：本阶段改了 `lwt/` 的检查器与语言服务（不改运行时语义、不改 401 项黑盒期望）；分支只在本地，推送、合入与发版待本人决定。报告见 [s57-gold-rush.md](s57-gold-rush.md)。

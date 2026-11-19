@@ -648,9 +648,13 @@ class S49ReportTests(unittest.TestCase):
         self.assertTrue(s54.exists(), "docs/s54-closeout.md is missing")
         self.assertIn("752", s54.read_text(encoding="utf-8"))  # frozen at S54
 
+        s55 = REPO_ROOT / "docs" / "s55-selftest.md"
+        self.assertTrue(s55.exists(), "docs/s55-selftest.md is missing")
+        self.assertIn("758", s55.read_text(encoding="utf-8"))  # frozen at S55 (v0.3.0)
+
         doc = _load_manifest()
-        current = REPO_ROOT / "docs" / "s55-selftest.md"
-        self.assertTrue(current.exists(), "docs/s55-selftest.md is missing")
+        current = REPO_ROOT / "docs" / "s57-gold-rush.md"
+        self.assertTrue(current.exists(), "docs/s57-gold-rush.md is missing")
         text = current.read_text(encoding="utf-8")
         self.assertIn(str(doc["unittest_count"]), text)
         self.assertIn(f"{doc['ppt_pages']} 页", text)

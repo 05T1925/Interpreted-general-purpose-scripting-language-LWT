@@ -1,12 +1,12 @@
 # LWT 答辩演示脚本（S48 最终候选）
 
-从仓库根目录运行。建议提前打开[系统介绍 PPT](../slides/LWT介绍.pptx)（21 页），准备 Python 3.13 和终端。所有命令均使用公开 CLI；固定证据保持只读。现场按教师要求调整顺序。**主线目标 8–10 分钟**；附录片段按时间取舍。当前状态数字以 [交付清单](delivery-manifest.json) 为唯一来源（401 黑盒 / 758 unittest / 38 项 LWT 原生自测 / 21 页 PPT）。
+从仓库根目录运行。建议提前打开[系统介绍 PPT](../slides/LWT介绍.pptx)（21 页），准备 Python 3.13 和终端。所有命令均使用公开 CLI；固定证据保持只读。现场按教师要求调整顺序。**主线目标 8–10 分钟**；附录片段按时间取舍。当前状态数字以 [交付清单](delivery-manifest.json) 为唯一来源（401 黑盒 / 776 unittest / 38 项 LWT 原生自测 / 21 页 PPT）。
 
 ## 主流程（8–10 分钟）
 
 | 时间 | 操作与讲解 | 命令或证据 |
 |---|---|---|
-| 0:00–0:40 | 开场一句：“今天的交付版本是 tag `v0.3.0`”（变更见 `CHANGELOG.md`）。说明课程五项评分与八项提交物；先报当前身份：**LWT 0.3.0**，401 黑盒 / 758 unittest / 21 页 PPT，S42–S56 执行完成、main 已推送，现场人工 GUI A–E 待本人验收。 | `python -m lwt --version`；`python -m lwt --help`；[交付清单](delivery-manifest.json) |
+| 0:00–0:40 | 开场一句：“今天的交付版本是 tag `v0.3.0`”（变更见 `CHANGELOG.md`）。说明课程五项评分与八项提交物；先报当前身份：**LWT 0.3.0**，401 黑盒 / 776 unittest / 21 页 PPT（tag `v0.3.0` 发布当时为 758），S42–S56 执行完成、main 已推送；S57 金矿争夺在功能分支，现场人工 GUI A–E 待本人验收。 | `python -m lwt --version`；`python -m lwt --help`；[交付清单](delivery-manifest.json) |
 | 0:40–1:30 | 跑最小程序，说明源码经 lexer、parser、AST 和树遍历运行；再演示可定位的除零错误（退出 3）。点出 `record`/`when-otherwise`/`each`/`emit` 的语法特色。 | `python -m lwt examples/guide/hello.lwt`；`python -m lwt examples/language_lab/division_by_zero.lwt` |
 | 1:30–2:20 | S42 语言核心增量：dict 插入序与内置、throw/finally 的控制流覆盖；时间紧可只看两条 emit。 | `python -m lwt examples/dicts.lwt`；`python -m lwt examples/throw_finally.lwt` |
 | 2:20–3:20 | **测试抓手**：先跑课程任务 2 要求的 LWT 原生自测——断言函数 `expect` 用 LWT 写，逐项打印 `[PASS]`、末尾给 `38/38 全部通过`；再跑 401 项黑盒显示分类统计；最后用完整性检查证明 401 个用例全部被矩阵链接（unreferenced=0）。逐项打勾见功能清单。不在现场重跑时，展示已记录输出并说明是记录值。 | `python tools/run_selftest.py`；`python tools/run_tests.py`；`python tools/check_project_integrity.py --require-all-referenced`；[功能清单](feature-checklist.md)；[矩阵](test-matrix.md) |
@@ -119,6 +119,20 @@ python tools/verify_fresh_clone.py --package-index reports/s48-defense/package-i
 ```
 
 讲解词：`SUBMISSION.md` 是教师第一眼入口；现场用 `run_defense_probe.py --claim <id>` 复算任一断言；`package-index.json` 明确写出 bundle 截止 SHA 与最终 tip 的差异白名单（自引用无法把“记录包的那一笔”打进包内）；新克隆在空目录重跑 401/401，不依赖本工作区未跟踪文件。
+
+## 并发游戏片段（S57 金矿争夺，约 90 秒）
+
+讲一句：“每个机器人是一个 LWT 任务，裁判只通过通道和它们说话。”然后用同一份代码的两种结算方式对比调度的影响。
+
+```bash
+python -m lwt --schedule=fifo app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 30
+python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 30
+python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 60 --mode eager
+python -m app.lwt_gold play --bots bfs,faulty,wander,greedy --ticks 30
+python -m app.lwt_gold view
+```
+
+只看每条输出末尾的 `END|…` 行：前两条 barrier 相同；第三条 eager 的比分会随种子变化。第四条展示故障机器人在第 13 帧被自身错误边界接住后退赛、比赛照常结束。不现场重跑时，展示 [`reports/s57-gold-rush/determinism.md`](../reports/s57-gold-rush/determinism.md)：barrier 8 种交错 1 种输出，eager 8 种输出 5 种终局比分。这个应用还反过来测出 `--check`/LSP 遇模块限定 `spawn` 会崩溃的缺陷，见 [S57 报告](s57-gold-rush.md) §5。
 
 ## 无 GUI 后退
 

@@ -6,9 +6,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- LWT 金矿争夺 `app/lwt_gold/`：最多 4 个机器人各自是一个 `spawn` 出来的 LWT 任务，裁判只通过通道与它们通信。默认的 barrier 结算先收齐每帧全部回复再同时结算，任何调度下 stdout 逐字节一致；eager 结算是故意保留的竞态对照组。机器人有各自的错误边界（崩溃退赛、比赛继续）和冲突后随机退避（不活锁）。规则另有 LWT 原生自测 27 项。Python 只读协议并绘图：`python -m app.lwt_gold play|prove|view`（S57，[报告](docs/s57-gold-rush.md)、[确定性证据](reports/s57-gold-rush/determinism.md)）。
+
 ### Changed
 
 - 答辩断言 `fresh-clone` 的期望黑盒数改为读取 manifest：原先写死 400，S54 黑盒增至 401 后它一直输出 MISS。自检的探针步骤与离线证据台改为优先读取 `reports/s56-hotfix/`，并显示记录路径与生成时间，旧记录不再冒充当天的通过。属于测试与工具问题，不是产品缺陷（S56.1，[发布报告 §8](docs/s56-release.md)）。
+- 打包工具的守卫改用 bundle 自带的 `HEAD` 核对最终提交，不再写死 `refs/heads/main`。原写法在功能分支和标签检出下必然判“包落后”，正是 `v0.3.0` 标签那一次四格 CI 全红的根因（S57，[报告 §5](docs/s57-gold-rush.md)）。
+
+### Fixed
+
+- `python -m lwt --check` 与 Language Server 遇到模块限定的 `spawn m.f(...)` 时抛出 Python traceback，而不是规范 §11.8 承诺的 `E-SPAWN-001/002` 诊断；Language Server 对 24 个内置函数中的 14 个（S42 映射与 `error`、S43 并发函数）没有悬停文本，分析任何调用它们的程序都会 `KeyError`。两处都由金矿争夺首次用到模块函数 spawn 时发现，回归测试先红后绿（S57，[报告 §5](docs/s57-gold-rush.md)）。
 
 ## [0.3.0] - 2026-11-17
 

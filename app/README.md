@@ -281,4 +281,19 @@ python -m app.lwt_snake.counterfactual_ui
 
 Tk 只读查看器的“加载见证目录”按钮可显式选择本地 S41 结果并在后台重新验真；固定 S40 演示仍可用。离线答辩可用[已发现见证](../reports/s41-found/witness.json)、[预算 1 无见证](../reports/s41-none/witness.json)、[篡改反馈](../reports/s41-tampered/agent-feedback.json)复现成功、边界和拒绝路径。冻结含义见[契约](../docs/s41-witness-contract.md)，实测与限制见[阶段报告](../docs/s41-witness-discovery.md)。
 
+## S57 LWT 金矿争夺：语言内并发的多机器人游戏
+
+最多 4 个机器人在网格上抢金块（背包 3，回自家基地才入账，每 4 帧补一块金）。**每个机器人是一个 `spawn bots.run(...)` 出来的 LWT 任务**，裁判 `gold.lwt` 只通过通道与它们通信；规则库 `rules.lwt` 与机器人库 `bots.lwt` 是只含函数的模块。默认 barrier 结算先收齐一帧内全部回复再同时结算，因此任何 `--schedule` 下 stdout 逐字节一致；`--mode eager` 收到即结算，是故意保留的竞态对照组。
+
+```text
+python -m lwt app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40
+python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40 --mode eager
+python -m lwt app/lwt_gold/rules_selftest.lwt
+python -m app.lwt_gold play --bots bfs,faulty,wander,greedy --ticks 30
+python -m app.lwt_gold prove --ticks 60 --out 新目录
+python -m app.lwt_gold view
+```
+
+参数：`MAP [--bots LIST] [--ticks 1..400] [--seed N] [--mode barrier|eager]`，机器人可选 `bfs`、`greedy`、`wander`、`faulty`（第 13 帧起故意读越界，用来演示崩溃隔离）。错误参数以 usage 诊断退出 3，无 traceback。stdout 是逐行协议（`GOLD`/`ROW`/`BOT`/`TICK`/`CRASH`/`END`/`TASKS`，格式见 `gold.lwt` 文件头）；Python 包 `app.lwt_gold` 只读协议、校验并绘图，不复算任何规则。证据与限制见 [S57 报告](../docs/s57-gold-rush.md) 与 [确定性证据](../reports/s57-gold-rush/determinism.md)。
+
 S12 候选的 5–8 分钟系统演示与无 GUI 命令见[演示脚本](../docs/demo-script.md)，八项提交物与现场尚待确认的操作见[最终验收清单](../docs/final-acceptance-checklist.md)。
