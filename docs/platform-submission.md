@@ -7,7 +7,7 @@
 
 | 项 | 路径 | 存在 | SHA-256 | 校验 | 说明 |
 |---|---|---|---|---|---|
-| 提交包 zip | `dist/lwt-submission-20261116T163412Z/lwt-submission.zip` | 是 | `a437ac84cbec…` | 一致 | 解压后即为完整仓库；--verify-blackbox 会实跑 401 黑盒 |
+| 提交包 zip | `dist/lwt-submission-20261116T163412Z/lwt-submission.zip` | 是 | `a437ac84cbec…` | 一致 | 解压后即为完整仓库；--verify-blackbox 会实跑包内仓库自身的全部黑盒 |
 | Git 历史 bundle | `dist/lwt-submission-20261116T163412Z/lwt-history.bundle` | 是 | `b660c61fbfaa…` | 一致 | 截止 SHA b551f7eeae0a；git fetch <bundle> main 可复核 |
 | PPT | `slides/LWT介绍.pptx` | 是 | `76e4ea39748a…` | 一致 | 21 页；内容本阶段未改动 |
 | README.md | `README.md` | 是 | `5c7ac465167e…` | 一致 | 教师入口：三分钟验收路径 + 当前状态 |
@@ -32,7 +32,7 @@
 ## 3. 校验结果
 
 - 必需文件 SHA 全部一致：**True**
-- 解压后 401 黑盒：**401/401**（checked=True，exit=0）
+- 解压后包内黑盒（打包当时的仓库）：**401/401**（checked=True，exit=0）
 - 总判定 `all_pass`：**True**
 - 包索引：`reports/s48-defense/package-index.json`（tip `b551f7eeae0a`）
 

@@ -8,14 +8,14 @@
 
 ```bash
 python tools/run_selftest.py     # LWT 原生自测：逐项 [PASS]/[FAIL] + 末尾总数（38/38 全部通过）
-python tools/run_tests.py        # 401 项黑盒：逐用例结果 + 分类汇总
+python tools/run_tests.py        # 404 项黑盒：逐用例结果 + 分类汇总
 ```
 
 - 自测脚本：[`tests/selftest/lwt_selftest.lwt`](../tests/selftest/lwt_selftest.lwt)（LWT 编写，断言函数 `expect` 由 LWT 的 `fn`/`when`/`emit` 实现）
 - 自测证据：[`reports/s55-selftest/selftest.json`](../reports/s55-selftest/selftest.json)、[`selftest.md`](../reports/s55-selftest/selftest.md)
 - 黑盒用例根目录：[`tests/cases/`](../tests/cases/)；规范小节映射见[覆盖矩阵](test-matrix.md)
 
-两层验证的分工要讲清楚，避免重复计数的误解：**LWT 原生自测**证明「每个功能项在语言层面确实可用、名字与清单一一对应」；**401 项黑盒**证明「同一功能的边界、类型错误、错误恢复、CLI 行为正确」。前者是功能清单，后者是它的判别力来源（变异探针 19/19 见 [`reports/s54-closeout/mutation-report.json`](../reports/s54-closeout/mutation-report.json)）。
+两层验证的分工要讲清楚，避免重复计数的误解：**LWT 原生自测**证明「每个功能项在语言层面确实可用、名字与清单一一对应」；**404 项黑盒**证明「同一功能的边界、类型错误、错误恢复、CLI 行为正确」。前者是功能清单，后者是它的判别力来源（变异探针 19/19 见 [`reports/s54-closeout/mutation-report.json`](../reports/s54-closeout/mutation-report.json)）。
 
 ## 一、任务 1 的五项基本功能
 
@@ -125,7 +125,7 @@ python tools/run_tests.py        # 401 项黑盒：逐用例结果 + 分类汇�
 | 课程要求 | 仓库证据 | 复算命令 |
 |---|---|---|
 | 测试脚本使用 LWT 编写（用 LWT 测试 LWT） | `tests/selftest/lwt_selftest.lwt`：断言函数 `fn expect(cond, name)` 由 LWT 实现；另有 427 个 `.lwt` 黑盒程序 | `python tools/run_selftest.py` |
-| 覆盖所有功能（五项基本功能 + 特色功能） | 本文件四张表共 **77 行**全部打勾：功能项 40 行 + 内置函数 24 行 + 语法构造 13 行；黑盒 401 项覆盖 §1–§11（含 §8 规范性示例） | `python tools/run_tests.py`；[覆盖矩阵](test-matrix.md) |
+| 覆盖所有功能（五项基本功能 + 特色功能） | 本文件四张表共 **77 行**全部打勾：功能项 40 行 + 内置函数 24 行 + 语法构造 13 行；黑盒 404 项覆盖 §1–§11（含 §8 规范性示例） | `python tools/run_tests.py`；[覆盖矩阵](test-matrix.md) |
 | 一个命令执行所有测试，输出每项结果与总数 | `run_selftest.py` 打印 38 行 `[PASS]` 与 `38/38 全部通过`；`run_tests.py` 打印 401 项与分类汇总 | 同上 |
 
 ## 六、没有做的事（如实）

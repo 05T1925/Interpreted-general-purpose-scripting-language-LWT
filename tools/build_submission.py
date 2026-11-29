@@ -99,16 +99,17 @@ def submission_markdown() -> str:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version = manifest["version"]
     cases = manifest["blackbox_cases"]
+    lwt_programs = sum(1 for _ in (ROOT / "tests" / "cases").rglob("*.lwt"))
     unittest_count = manifest["unittest_count"]
     pages = manifest["ppt_pages"]
     rows = [
         ("1", "LWT 语法规则文档", "—", "docs/language-spec.md",
          "`python -m lwt --version`", "规范 §1–§11；版本号由 manifest 统一", "完成"),
         ("2", "解释器源程序", "20", "lwt/",
-         "`python -m lwt examples/guide/hello.lwt`", "`tests/cases/` 401 项", "完成"),
+         "`python -m lwt examples/guide/hello.lwt`", f"`tests/cases/` {cases} 项", "完成"),
         ("3", "完整黑盒测试集", "20", "tests/cases/、tests/selftest/",
          "`python tools/run_selftest.py && python tools/run_tests.py`",
-         f"LWT 原生自测 38/38（断言函数用 LWT 写）+ 黑盒 401/401；矩阵 `referenced_cases=401/401`；427 个黑盒 `*.lwt` 程序", "完成"),
+         f"LWT 原生自测 38/38（断言函数用 LWT 写）+ 黑盒 {cases}/{cases}；矩阵 `referenced_cases={cases}/{cases}`；{lwt_programs} 个黑盒 `*.lwt` 程序", "完成"),
         ("4", "性能测试报告", "10", "reports/performance.md、bench/results.json",
          "`python tools/compare_perf.py`", "S11 正式报告 + S44 分层对照", "完成"),
         ("5", "开发指南（人 + AI）", "20", "docs/developer-guide.md、.agents/skills/lwt-app/SKILL.md",
@@ -137,7 +138,7 @@ def submission_markdown() -> str:
 ```bash
 python -m lwt --version                     # lwt {version}
 python tools/run_selftest.py                # LWT-native self-test: 38/38 全部通过
-python tools/run_tests.py                   # Black-box tests: passed=401 failed=0
+python tools/run_tests.py                   # Black-box tests: passed={cases} failed=0
 python tools/run_acceptance_selfcheck.py    # Git/保护路径/完整性/黑盒/确定性/性能/文档/PPT/模型检查
 ```
 
@@ -152,7 +153,7 @@ python tools/run_acceptance_selfcheck.py    # Git/保护路径/完整性/黑盒/
 | 课件任务 | 仓库证据 | 一条复算命令 |
 |---|---|---|
 | 任务 1 解释器 | `lwt/`、`docs/language-spec.md` | `python -m lwt examples/guide/hello.lwt` |
-| 任务 2 黑盒测试集（用 LWT 测试 LWT、逐项打勾） | `tests/selftest/lwt_selftest.lwt`（LWT 原生自测，38 项）、`docs/feature-checklist.md`（逐项打勾）、`tests/cases/`（427 个 `.lwt` 程序）、`docs/test-matrix.md` §8 表 | `python tools/run_selftest.py`；`python tools/run_tests.py` |
+| 任务 2 黑盒测试集（用 LWT 测试 LWT、逐项打勾） | `tests/selftest/lwt_selftest.lwt`（LWT 原生自测，38 项）、`docs/feature-checklist.md`（逐项打勾）、`tests/cases/`（{lwt_programs} 个 `.lwt` 程序）、`docs/test-matrix.md` §8 表 | `python tools/run_selftest.py`；`python tools/run_tests.py` |
 | 任务 3 性能测试（基线 + 分位数 + 空间） | `reports/performance.md`、`reports/s44-performance/`、`reports/s52-course-align/performance-space.json` | `python tools/compare_perf.py` |
 | 任务 4 Agent 开发指南 | `.agents/skills/lwt-app/SKILL.md`、`docs/developer-guide.md` | `python -m lwt --check examples/modules/main.lwt` |
 | 任务 5 Agent 应用（≥200 行，重功能与协作） | `app/log_report.lwt`、`app/concurrent_log_report.lwt`、`app/lwt_snake/game.lwt`、`docs/agent-dev-log.md` | `python -m lwt app/log_report.lwt -- app/fixtures/sample.log` |

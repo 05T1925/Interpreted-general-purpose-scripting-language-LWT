@@ -19,7 +19,7 @@
       "expected_sha256": "a437ac84cbece3f3c74cdf89f0780ca38b7a213e4d9895a4cb51c4b6ad74beff",
       "sha_ok": true,
       "required": true,
-      "note": "解压后即为完整仓库；--verify-blackbox 会实跑 401 黑盒"
+      "note": "解压后即为完整仓库；--verify-blackbox 会实跑包内仓库自身的全部黑盒"
     },
     {
       "name": "Git 历史 bundle",

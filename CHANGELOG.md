@@ -20,6 +20,8 @@
 
 ### Fixed
 
+- **同时存活的任务超过 8 个时，程序永久挂起**，既不输出也不报 `deadlock detected`。任务原先跑在 8 线程的线程池上，等令牌时不归还线程；第 9 个任务在线程池里排队从未启动，调度器却把令牌交给了它。例如 9 个任务同时阻塞在 `receive`，或每层 `spawn` 再 `join` 下一层的 9 层任务链。现在每个任务一个专用线程，已结束的任务立即释放线程（此前要等整个程序结束，内存随累计任务数增长）。调度决策与轨迹格式不变（S58，[报告 §2](docs/s58-robustness.md)）。
+- **嵌套稍深的源码打出 Python traceback**、退出码 1，违反规范 §7。约 58 层括号、100 层数组字面量或嵌套调用、500 层块即触发，影响运行、`--check`、`--profile`、调试器与 Language Server。现在报 `SyntaxError: source nesting too deep for this interpreter`（退出 2）；静态检查器遇超长运算链报新诊断码 `STC050`；`--profile` 报 `CliError`（退出 4）；Language Server 照常发布诊断、不崩溃（S58，[报告 §3](docs/s58-robustness.md)）。
 - `python -m lwt --check` 与 Language Server 遇到模块限定的 `spawn m.f(...)` 时抛出 Python traceback，而不是规范 §11.8 承诺的 `E-SPAWN-001/002` 诊断；Language Server 对 24 个内置函数中的 14 个（S42 映射与 `error`、S43 并发函数）没有悬停文本，分析任何调用它们的程序都会 `KeyError`。两处都由金矿争夺首次用到模块函数 spawn 时发现，回归测试先红后绿（S57，[报告 §5](docs/s57-gold-rush.md)）。
 
 ## [0.3.0] - 2026-11-17

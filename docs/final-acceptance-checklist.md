@@ -238,9 +238,22 @@
 | LWT 原生规则自测 | `app/lwt_gold/rules_selftest.lwt` | `python -m lwt app/lwt_gold/rules_selftest.lwt` → 27/27 | 完成 |
 | 工具链缺陷 | `lwt/analyzer.py`、`lwt/language_service.py`、`lwt/modules.py` | `--check`/LSP 遇 `spawn m.f(...)` 抛 traceback；LSP 14/24 个内置无悬停文本致 `KeyError`；先红后绿的回归 4 项 | 已修复 |
 | 打包守卫 | `tools/build_submission.py` | 守卫改用 bundle 的 `HEAD` 核对最终提交；原先读 `refs/heads/main`，在功能分支与标签检出（v0.3.0 标签 CI 变红的根因）下必然判“包落后”；回归 1 项覆盖两种检出 | 已修复 |
-| 当前计数 | `docs/delivery-manifest.json` | **401 黑盒 / 794 unittest / 21 页**；758→794 = 检查器/LSP 回归 4 + 打包守卫 1 + 金矿争夺 21 + 栈对齐工具 10 | 已同步 |
+| S57 时点计数（历史） | `docs/delivery-manifest.json` | 401 黑盒 / 794 unittest / 21 页；758→794 = 检查器/LSP 回归 4 + 打包守卫 1 + 金矿争夺 21 + 栈对齐工具 10（当前值见 S58 节） | 已同步 |
 | PPT | `slides/LWT介绍.pptx` | 未改：第 17 页仍写 S44 的 2.992×（已勘误）；第 18、21 页仍是 v0.3.0 的 758；无金矿争夺页 | 待本人决定 |
 | 观战器目视 | `python -m app.lwt_gold view` | 仅控件几何检查与 Tk 自动化测试；人眼未看 | 未验证 |
 | 现场人工 GUI A–E | 无 | 仍不执行；保持 `REGISTERED 0/5`、`NOT_RUN` | 未验证 |
 
 **重要（S57）**：本阶段改了 `lwt/` 的检查器与语言服务（不改运行时语义、不改 401 项黑盒期望）；分支只在本地，推送、合入与发版待本人决定。报告见 [s57-gold-rush.md](s57-gold-rush.md)。
+
+## S58 解释器鲁棒性复检（规划复核窗口直接实现；同一本地功能分支）
+
+| 交付项 | 仓库位置 | 本轮检查方式 | 状态 |
+|---|---|---|---|
+| 全面扫描 | 555 个 `.lwt`、89,981 个 LSP 位置、约 1,600 例变异模糊测试 | `--check --format=json`、hover/definition/symbols、lexer→parser→检查器→LSP→运行全链路 | 0 崩溃 |
+| 并发：存活任务超过 8 个即挂起 | `lwt/concurrency.py` | 线程池上限 8 → 每任务专用线程；已结束任务立即释放线程；黑盒 `many-blocked-receivers`、`spawn-chain-depth` 与 4 项 unittest 修复前为红；46×10 确定性 stable；S57 见证轨迹重放退出 0 | 已修复 |
+| 深嵌套泄露 traceback | `lwt/parser.py`、`lwt/analyzer.py`、`lwt/language_service.py`、`lwt/cli.py` | 58 层括号起所有入口打 traceback、退出 1 → `SyntaxError` 退出 2 / `STC050` / `CliError` 4；黑盒 `deep-nesting-is-syntax-error` 与 4 项 unittest 修复前为红 | 已修复 |
+| 当前计数 | `docs/delivery-manifest.json` | **404 黑盒 / 802 unittest / 21 页**；矩阵 501 条链接、`referenced_cases=404` | 已同步 |
+| 规范 | `docs/language-spec.md` §7、§11 | 补嵌套过深的诊断形式；存活任务数无固定上限 | 已同步 |
+| PPT | `slides/LWT介绍.pptx` | 未改（仍 401 / 758，第 17 页 S44 旧倍率） | 待本人决定 |
+
+**重要（S58）**：本阶段改了 `lwt/` 的并发调度器与解析/检查入口；原有 401 项黑盒期望一字未改、全部通过。分支只在本地，推送、合入与发版待本人决定。报告见 [s58-robustness.md](s58-robustness.md)。

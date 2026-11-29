@@ -122,7 +122,7 @@ class ManifestShapeTests(unittest.TestCase):
     def test_manifest_values_are_plausible(self) -> None:
         doc = _load_manifest()
         self.assertRegex(doc["version"], r"^\d+\.\d+\.\d+$")
-        self.assertEqual(doc["blackbox_cases"], 401)
+        self.assertEqual(doc["blackbox_cases"], 404)
         self.assertGreaterEqual(doc["unittest_count"], 600)
         self.assertGreaterEqual(doc["ppt_pages"], 17)
         self.assertEqual(len(doc["ppt_sha256"]), 64)
@@ -334,9 +334,11 @@ NUMBER_DOCS = [
     "docs/gui-acceptance-quickref.md",
     "docs/agent-friendly-interface.md",
     "docs/platform-submission.md",
-    "docs/s54-closeout.md",
     "docs/feature-checklist.md",
 ]
+# docs/s54-closeout.md was the current report while S54 was the last stage and
+# sat in this list. Since S58 changed the black-box count it is a frozen phase
+# report like s48/s55; S49ReportTests pins its own numbers (401, 752).
 
 # Push/CI claims are also checked inside the latest phase report, because that
 # is where a reader looks for "is this pushed?".
@@ -646,15 +648,21 @@ class S49ReportTests(unittest.TestCase):
 
         s54 = REPO_ROOT / "docs" / "s54-closeout.md"
         self.assertTrue(s54.exists(), "docs/s54-closeout.md is missing")
-        self.assertIn("752", s54.read_text(encoding="utf-8"))  # frozen at S54
+        frozen54 = s54.read_text(encoding="utf-8")
+        self.assertIn("752", frozen54)  # frozen at S54
+        self.assertIn("**401/401**", frozen54)  # its black-box count, frozen too
 
         s55 = REPO_ROOT / "docs" / "s55-selftest.md"
         self.assertTrue(s55.exists(), "docs/s55-selftest.md is missing")
         self.assertIn("758", s55.read_text(encoding="utf-8"))  # frozen at S55 (v0.3.0)
 
         doc = _load_manifest()
-        current = REPO_ROOT / "docs" / "s57-gold-rush.md"
-        self.assertTrue(current.exists(), "docs/s57-gold-rush.md is missing")
+        s57 = REPO_ROOT / "docs" / "s57-gold-rush.md"
+        self.assertTrue(s57.exists(), "docs/s57-gold-rush.md is missing")
+        self.assertIn("794", s57.read_text(encoding="utf-8"))  # frozen at S57
+
+        current = REPO_ROOT / "docs" / "s58-robustness.md"
+        self.assertTrue(current.exists(), "docs/s58-robustness.md is missing")
         text = current.read_text(encoding="utf-8")
         self.assertIn(str(doc["unittest_count"]), text)
         self.assertIn(f"{doc['ppt_pages']} 页", text)
