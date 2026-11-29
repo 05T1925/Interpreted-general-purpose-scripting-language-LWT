@@ -370,5 +370,69 @@ class ChannelExactlyOnceTests(unittest.TestCase):
         self.assertEqual(out, "6\n")
 
 
+class ManyLiveTasksTests(unittest.TestCase):
+    """S58: the number of simultaneously live tasks has no fixed limit.
+
+    Up to S57 every task ran on a worker of an 8-thread pool and kept that
+    worker while waiting for the token. A ninth live task was queued in the
+    pool, never started, yet was handed the token: the whole program hung
+    without a deadlock diagnostic. These run through the public CLI with a
+    timeout so a regression fails instead of hanging the suite.
+    """
+
+    FAN_OUT = (
+        "fn wait_for(ch) {\n    return receive(ch);\n}\n"
+        "let ch = channel();\nlet tasks = [];\nlet i = 0;\n"
+        "while (i < N) {\n    push(tasks, spawn wait_for(ch));\n    i = i + 1;\n}\n"
+        "yield();\ni = 0;\nwhile (i < N) {\n    send(ch, i);\n    i = i + 1;\n}\n"
+        "let total = 0;\neach (t in tasks) {\n    total = total + join(t);\n}\nemit total;\n"
+    )
+    CHAIN = (
+        "fn depth(n) {\n    when (n == 0) {\n        return 0;\n    }\n"
+        "    return join(spawn depth(n - 1)) + 1;\n}\nemit depth(N);\n"
+    )
+
+    def _cli(self, source: str, *extra: str, timeout: float = 20) -> subprocess.CompletedProcess[bytes]:
+        with tempfile.TemporaryDirectory(prefix="lwt-many-tasks-") as folder:
+            path = Path(folder) / "program.lwt"
+            path.write_text(source, encoding="utf-8", newline="\n")
+            try:
+                return subprocess.run(
+                    [sys.executable, "-m", "lwt", *extra, str(path)],
+                    cwd=REPO_ROOT, capture_output=True, timeout=timeout, check=False,
+                )
+            except subprocess.TimeoutExpired:
+                self.fail(f"program hung (more than {timeout} s): {extra}")
+
+    def test_more_blocked_receivers_than_eight(self) -> None:
+        for count, policy in ((9, "fifo"), (40, "fifo"), (40, "random:7")):
+            with self.subTest(count=count, policy=policy):
+                result = self._cli(self.FAN_OUT.replace("N", str(count)), f"--schedule={policy}")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, f"{count * (count - 1) // 2}\n".encode())
+                self.assertEqual(result.stderr, b"")
+
+    def test_chain_of_tasks_each_joining_the_next(self) -> None:
+        result = self._cli(self.CHAIN.replace("N", "60"))
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"60\n", b""))
+
+    def test_many_tasks_that_can_never_finish_report_a_deadlock(self) -> None:
+        source = (
+            "fn idle(ch) {\n    return receive(ch);\n}\nlet ch = channel();\nlet i = 0;\n"
+            "while (i < 12) {\n    let t = spawn idle(ch);\n    i = i + 1;\n}\nemit \"spawned\";\n"
+        )
+        result = self._cli(source)
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(result.stdout, b"spawned\n")
+        self.assertIn(b"RuntimeError: deadlock detected", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_many_tasks_leave_no_thread_behind(self) -> None:
+        before = set(_lwt_threads())
+        out, err, code = _run_source(self.FAN_OUT.replace("N", "30"))
+        self.assertEqual((out, err, code), ("435\n", "", None))
+        self.assertEqual(set(_lwt_threads()) - before, set())
+
+
 if __name__ == "__main__":
     unittest.main()

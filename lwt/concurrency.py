@@ -253,8 +253,13 @@ class Scheduler:
         self.replay_error: ScheduleReplayMismatch | None = None
         self._pending_io: dict[int, tuple[Future[Any], Callable[[Future[Any]], object]]] = {}
         self._queue: deque[int] = deque()  # true FIFO ready queue (spec 11.4)
+        # S58: one dedicated host thread per spawned task. A task keeps its
+        # thread for its whole life, including every wait for the token, so a
+        # bounded pool (S43 used ThreadPoolExecutor(max_workers=8)) left the
+        # ninth live task queued inside the pool, never started, while the
+        # scheduler handed it the token: the program hung without a deadlock
+        # diagnostic. ``max_workers`` is kept for API compatibility only.
         self._threads: list[threading.Thread] = []
-        self._task_pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="lwt-task")
         self._io_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="lwt-io")
         # The main task starts owning the token; its event is set.
         self.tasks[0].token.set()
@@ -464,6 +469,12 @@ class Scheduler:
             self.tasks[chosen].token.set()
             self.cond.notify_all()
 
+        if release == "done" and current != 0:
+            # S58: a finished task is never chosen again, so its thread must
+            # not wait for a token that cannot come back. Before S58 every
+            # finished task thread idled here until the end of the program:
+            # memory grew with the total number of tasks ever spawned.
+            return None
         # Wait for the token to come back (sticky Event: no lost wakeups).
         result = state_result_wait(self.cond, self, current)
         return result
@@ -486,12 +497,12 @@ class Scheduler:
     def io_pool(self) -> ThreadPoolExecutor:
         return self._io_pool
 
-    @property
-    def task_pool(self) -> ThreadPoolExecutor:
-        return self._task_pool
-
     def submit_task(self, task_id: int, runner: Callable[[int], None]) -> None:
-        """Run ``runner`` on a host thread; it waits for the token first."""
+        """Run ``runner`` on its own host thread; it waits for the token first.
+
+        The thread starts at once (spawn itself does not switch, spec 11.3)
+        and idles on the task's token, so any number of tasks can be alive.
+        """
 
         def wrapped() -> None:
             state = self.tasks[task_id]
@@ -511,8 +522,13 @@ class Scheduler:
                 state.error = error
                 state.status = "done"
 
-        future = self._task_pool.submit(wrapped)
-        self._threads.append(future)
+        thread = threading.Thread(target=wrapped, name=f"lwt-task_{task_id}", daemon=True)
+        if len(self._threads) >= 256:
+            # Forget threads that already ended so the list tracks live tasks,
+            # not every task ever spawned (close() only needs the live ones).
+            self._threads = [item for item in self._threads if item.is_alive()]
+        self._threads.append(thread)
+        thread.start()
 
     def task_state(self, task_id: int) -> TaskState:
         return self.tasks[task_id]
@@ -551,7 +567,14 @@ class Scheduler:
             self.cond.notify_all()
 
     def close(self) -> None:
-        self._task_pool.shutdown(wait=True, cancel_futures=True)
+        """Join every task thread (I7: none outlives ``execute``).
+
+        ``stop()`` has already set every token and ``shutdown``, so a thread
+        still waiting for the token returns within one 0.25 s poll.
+        """
+
+        for thread in self._threads:
+            thread.join()
         self._io_pool.shutdown(wait=True, cancel_futures=True)
 
 

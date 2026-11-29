@@ -1,0 +1,21 @@
+{
+  "id": "many-blocked-receivers",
+  "spec_refs": [
+    "11.3",
+    "11.5"
+  ],
+  "tags": [
+    "normal",
+    "concurrency",
+    "spawn"
+  ],
+  "args": [],
+  "stdin": {
+    "text": ""
+  },
+  "expected": {
+    "exit_code": 0,
+    "stdout": "276\n",
+    "stderr": ""
+  }
+}

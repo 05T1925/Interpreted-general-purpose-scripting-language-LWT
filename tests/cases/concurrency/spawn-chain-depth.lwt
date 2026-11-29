@@ -1,0 +1,9 @@
+# S58: each task spawns and joins the next one; 40 tasks are alive and
+# blocked in join at the deepest point.
+fn depth(n) {
+    when (n == 0) {
+        return 0;
+    }
+    return join(spawn depth(n - 1)) + 1;
+}
+emit depth(40);

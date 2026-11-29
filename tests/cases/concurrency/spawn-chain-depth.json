@@ -1,0 +1,22 @@
+{
+  "id": "spawn-chain-depth",
+  "spec_refs": [
+    "11.2",
+    "11.3",
+    "11.7"
+  ],
+  "tags": [
+    "normal",
+    "concurrency",
+    "spawn"
+  ],
+  "args": [],
+  "stdin": {
+    "text": ""
+  },
+  "expected": {
+    "exit_code": 0,
+    "stdout": "40\n",
+    "stderr": ""
+  }
+}
