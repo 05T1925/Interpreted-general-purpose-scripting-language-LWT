@@ -95,7 +95,15 @@ class _Analyzer:
                 if not isinstance(item, (ImportDeclaration, FunctionDeclaration, RecordDeclaration))
             ]
             root = _Scope(None)
-            self._analyze_statement_list(top_statements, root, unit, symbols)
+            # S58: the checker walks the AST recursively. A long operator
+            # chain or a deeply nested statement can exhaust the host stack;
+            # report STC050 instead of a traceback. Top-level statements are
+            # analysed as one list because duplicate/forward `let` tracking
+            # spans the whole list.
+            try:
+                self._analyze_statement_list(top_statements, root, unit, symbols)
+            except RecursionError:
+                self._report_too_deep(unit, top_statements[0] if top_statements else unit.program)
 
             function_parent = _Scope(None, set(symbols.globals))
             for item in unit.program.items:
@@ -103,7 +111,10 @@ class _Analyzer:
                     activation = _Scope(
                         function_parent, {parameter.name for parameter in item.parameters}
                     )
-                    self._analyze_function_body(item.body, activation, unit, symbols)
+                    try:
+                        self._analyze_function_body(item.body, activation, unit, symbols)
+                    except RecursionError:
+                        self._report_too_deep(unit, item)
 
         ordered = sorted(self.diagnostics, key=lambda entry: entry[:4])
         return [entry[4] for entry in ordered]
@@ -146,6 +157,18 @@ class _Analyzer:
                         )
                     else:
                         symbols.records[name] = tuple(field.name for field in item.fields)
+
+    def _report_too_deep(self, unit: ModuleUnit, node: object) -> None:
+        location = getattr(node, "location", None)
+        if location is None:
+            name = getattr(node, "name", None)
+            location = getattr(name, "location", None)
+        self._report(
+            unit, "STC050",
+            "source nesting too deep for the static checker; the rest of this "
+            "function or top-level block was not checked",
+            location,
+        )
 
     def _report(
         self,

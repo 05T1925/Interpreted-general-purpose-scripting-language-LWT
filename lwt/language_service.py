@@ -257,9 +257,15 @@ class LanguageService:
                 continue
             for unit in graph.modules:
                 source = self._source_for(unit)
-                self.features[path_key(unit.canonical_path)] = _build_features(
-                    unit, source
-                )
+                try:
+                    features = _build_features(unit, source)
+                except RecursionError:
+                    # S58: source nested beyond the host stack. Publish the
+                    # diagnostics below (the checker reports STC050) but no
+                    # hover/definition index for this file, instead of
+                    # crashing the whole language server.
+                    continue
+                self.features[path_key(unit.canonical_path)] = features
             for diagnostic in analyze_module_graph(graph, str(document.path)):
                 uri = self._static_uri(document, graph, diagnostic)
                 diagnostics.setdefault(uri, []).append(

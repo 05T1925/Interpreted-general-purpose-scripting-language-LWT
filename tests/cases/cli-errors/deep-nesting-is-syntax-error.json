@@ -1,0 +1,19 @@
+{
+  "id": "deep-nesting-is-syntax-error",
+  "spec_refs": [
+    "7"
+  ],
+  "tags": [
+    "error",
+    "boundary"
+  ],
+  "args": [],
+  "stdin": {
+    "text": ""
+  },
+  "expected": {
+    "exit_code": 2,
+    "stdout": "",
+    "stderr": "tests/cases/cli-errors/deep-nesting-is-syntax-error.lwt:1:6: SyntaxError: source nesting too deep for this interpreter\n"
+  }
+}

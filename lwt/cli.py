@@ -413,6 +413,13 @@ def _run_profile(argv: Sequence[str]) -> int:
     except LwtError as error:
         sys.stderr.write(format_diagnostic(error, source_path) + "\n")
         return error.exit_code
+    except RecursionError:
+        # S58: the collector indexes the AST recursively; say why it failed.
+        error = LwtError(
+            "CliError", "program nested too deeply to profile", 4
+        )
+        sys.stderr.write(format_diagnostic(error, source_path) + "\n")
+        return error.exit_code
     except Exception:
         error = LwtError("FileError", "execution profile collection failed", 4)
         sys.stderr.write(format_diagnostic(error, source_path) + "\n")

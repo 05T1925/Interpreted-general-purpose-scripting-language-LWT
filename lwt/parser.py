@@ -526,9 +526,60 @@ class Parser:
 
 
 def parse(tokens: Sequence[Token], *, module_mode: bool = False) -> Program:
-    """Parse a complete lexer token stream, including its terminal EOF."""
+    """Parse a complete lexer token stream, including its terminal EOF.
 
-    return Parser(tokens, module_mode=module_mode).parse()
+    The parser is recursive descent, so deeply nested source (about 58
+    parenthesised levels with CPython's default recursion limit) exhausts the
+    host stack. Spec section 7 forbids a Python traceback and fixes no
+    language-level depth, so the host limit becomes a located SyntaxError at
+    the token being read when it was hit (S58).
+    """
+
+    parser = Parser(tokens, module_mode=module_mode)
+    try:
+        return parser.parse()
+    except RecursionError:
+        token = _outermost_open_bracket(parser.tokens, parser.current)
+        raise LwtError(
+            "SyntaxError",
+            "source nesting too deep for this interpreter",
+            2,
+            SourceLocation(token.line, token.column, token.source_path),
+        ) from None
+
+
+_OPENERS = {TokenKind.LEFT_PAREN, TokenKind.LEFT_BRACKET, TokenKind.LEFT_BRACE}
+_CLOSERS = {TokenKind.RIGHT_PAREN, TokenKind.RIGHT_BRACKET, TokenKind.RIGHT_BRACE}
+
+
+def _outermost_open_bracket(tokens: Sequence[Token], reached: int) -> Token:
+    """The bracket that opens the nesting the parser was inside when it ran out
+    of host stack.
+
+    The token being read at that moment depends on the CPython version's frame
+    cost (3.10 and 3.13 differ by one level), so it is not a stable location.
+    The outermost bracket still open at that point is: it depends only on the
+    source. Falls back to the token being read if none is open.
+    """
+
+    reached = min(reached, len(tokens) - 1)
+    stack: list[Token] = []
+    for token in tokens[: reached + 1]:
+        if token.kind in _OPENERS:
+            stack.append(token)
+        elif token.kind in _CLOSERS and stack:
+            stack.pop()
+    if stack:
+        return stack[0]
+    # No bracket open: a long run of prefix operators (`- - - 1`, `not not`).
+    # Report where that run starts, which is also version-independent.
+    start = reached
+    while start > 0 and tokens[start - 1].kind in _PREFIX_OPERATORS:
+        start -= 1
+    return tokens[start]
+
+
+_PREFIX_OPERATORS = {TokenKind.MINUS, TokenKind.NOT}
 
 
 def _token_location(token: Token) -> SourceLocation:
