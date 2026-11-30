@@ -266,8 +266,24 @@
 | 系统架构文档 | `docs/architecture.md` | 模块表由工具生成，`--check-doc` 与测试校验同步 | 完成 |
 | 全链路模糊测试 | `tools/fuzz_lwt.py`、`tests/test_fuzz_lwt.py`、`reports/s59-fuzz/` | 同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃 | 完成 |
 | 文档同步 | README、project.md、开发指南、Skill、并发契约卡、Agent 开发记录 | 文档一致性门禁、0 断链 | 完成 |
-| 当前计数 | `docs/delivery-manifest.json` | **404 黑盒 / 834 unittest / 21 页**；802→834 = 架构守卫 18 + 模糊测试工具 14 | 已同步 |
+| S59 时点计数（历史） | `docs/delivery-manifest.json` | 404 黑盒 / 834 unittest / 21 页；802→834 = 架构守卫 18 + 模糊测试工具 14（当前值见 S60 节） | 已同步 |
 | PPT | `slides/LWT介绍.pptx` | 未改（仍 401 / 758，第 17 页 S44 旧倍率） | 待本人决定 |
 
 **重要（S59）**：本阶段只新增工具、测试与文档，不改 `lwt/` 与语言语义；分支只在本地，推送、合入与发版待本人决定。报告见 [s59-architecture-fuzz.md](s59-architecture-fuzz.md)。
+
+## S60 宿主条件：Ctrl+C、输出端关闭与标准流关闭（规划复核窗口直接实现；同一本地功能分支）
+
+| 交付项 | 仓库位置 | 本轮检查方式 | 状态 |
+|---|---|---|---|
+| 运行期值复检 | 29 个边界场景（大整数、自引用、深层运行时数组、非法输入与源文件编码等） | 公开 CLI，判据同 S58 | 0 缺陷 |
+| Ctrl+C | `lwt/concurrency.py`、`lwt/runtime.py`、`lwt/cli.py`、`lwt/__main__.py` | 单线程/忙任务/20 个让步任务/三种 CLI 入口/管道输入/REPL；修复前 traceback 或永久挂起 → `lwt: interrupted`、130 | 已修复 |
+| 输出端关闭 | `lwt/runtime.py`（`emit`）、`lwt/cli.py`（`console_main`） | 主任务、任务、最后一次写出；修复前 traceback 或 `internal task failure` → 带位置的 `RuntimeError`、3 | 已修复 |
+| 标准流关闭 | `lwt/cli.py`（`_configure_standard_streams`） | 输入/输出/错误流各一项；修复前任何程序 traceback | 已修复 |
+| 模糊测试宿主阶段 | `tools/fuzz_lwt.py --host`、`reports/s60-host/` | 51 次运行：当前 0、S59 3、v0.3.0 4（1 个为工具假象，`NOTE.md` 标注） | 完成 |
+| 当前计数 | `docs/delivery-manifest.json` | **404 黑盒 / 854 unittest / 21 页**；834→854 = 宿主条件 14 + 模糊测试宿主阶段 6 | 已同步 |
+| 规范 | `docs/language-spec.md` §7、§11 | 退出码表加“用户中断 130”，补宿主条件一段；I6 补中断路径 | 已同步 |
+| 真实控制台 Ctrl+C | 无 | 测试用 `_thread.interrupt_main()` 模拟同一段信号处理；本人在终端按一次 Ctrl+C 未做 | 未验证 |
+| PPT | `slides/LWT介绍.pptx` | 未改（仍 401 / 758，第 17 页 S44 旧倍率） | 待本人决定 |
+
+**重要（S60）**：本阶段改了 `lwt/` 的调度器收尾、`emit` 写出与 CLI 入口，不改任何已有程序的输出（404 项黑盒期望一字未改）；分支只在本地，推送、合入与发版待本人决定。报告见 [s60-host-conditions.md](s60-host-conditions.md)。
 

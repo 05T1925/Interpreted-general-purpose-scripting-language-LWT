@@ -358,11 +358,13 @@ python -m lwt app/lwt_gold/rules_selftest.lwt                                   
 
 解释器是递归下降解析 + 树遍历求值，深度受 Python 栈限制：本机约 58 层括号、100 层数组字面量或嵌套调用、500 层块会报 `SyntaxError: source nesting too deep for this interpreter`（退出 2），超长运算链让 `--check` 报 `STC050`，运行期深递归报 `RuntimeError: host recursion limit reached`（退出 3）。遇到这些诊断就把表达式拆成多条 `let`、把递归改成循环。同时存活的任务数没有固定上限，但每个任务占一个宿主线程。
 
+运行环境的影响（S60）：运行中按 Ctrl+C 输出 `lwt: interrupted` 并以 130 退出，任何入口、包括并发程序都一样；把输出接到 `| head` 这类只读前几行的命令时，读端关闭后程序以 `RuntimeError: could not write standard output`、退出码 3 结束，这是预期的，不是程序写错了；在被关闭标准输入的环境里启动，`input()` 直接得到 `null`。
+
 修改解释器本身之后，除单元测试与黑盒外再跑两项结构性检查：
 
 ```powershell
 python tools/check_architecture.py                          # 分层、无环、静态工具不执行、并发懒加载、应用经 CLI
-python tools/fuzz_lwt.py --sweep --seed 1 --cases 200 --out 新目录   # 病态程序全扫描 + 变异模糊测试，0 崩溃才算通过
+python tools/fuzz_lwt.py --sweep --host --seed 1 --cases 200 --out 新目录   # 病态程序全扫描 + 宿主条件 + 变异模糊测试，0 崩溃才算通过
 ```
 
 计时不要用单次墙钟：CPython 3.11–3.13.12 上同一程序会因栈深差 4–7 倍，请用 Python 3.13.13+ 或 `python tools/align_sweep.py`（见[S57 报告 §6](s57-gold-rush.md)）。

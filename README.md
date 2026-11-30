@@ -1,6 +1,6 @@
 # LWT：解释型通用脚本语言大作业
 
-本仓库实现 LWT 语言、解释器、黑盒测试、性能对比、开发指南和 Agent 编写的应用。S31–S41 已由主窗口复核并进入本地 `main`；S12 最终交付候选也已通过复核并集成。S42（语言核心 0.2）、S43（确定性并发 §11）、S44（引擎可验证加速）、S45（最终交付加固）、S46（并发有界系统探索）、S47（提交可达性与首次盲测）、S48（证据自洽与指南消融）、S49（答辩彩排与一致性收敛）、S50（单命令 unittest 红线清零）、S51（教师第一屏与现场预案）、S52（第 8 章覆盖与性能维度）、S53（变异探针与 MCP 接口）、S54（PPT 真渲染与键序盲区闭环）、S55（用 LWT 测试 LWT 的原生自测与功能清单）与 S56（v0.3.0 正式发布、PPT 校准与人机分工证据）**已执行完成并合入 `main`**；S57（[LWT 金矿争夺](docs/s57-gold-rush.md)：每个机器人一个 LWT 任务的并发游戏，并修复 `--check`/LSP 遇模块限定 `spawn` 崩溃等两处缺陷）、S58（[鲁棒性复检](docs/s58-robustness.md)：修复同时存活任务超过 8 个即永久挂起、源码嵌套约 58 层即泄露 Python traceback 两处解释器缺陷）与 S59（[架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增[系统架构文档](docs/architecture.md)及受测试约束的 10 条分层规则、固定种子全链路模糊测试）在本地功能分支 `feature/s57-gold-rush` 完成，**推送、合入 `main` 与发版待本人决定**；当前版本 **0.3.0**（附注标签 `v0.3.0`，变更见 [CHANGELOG.md](CHANGELOG.md)），本分支 **404 黑盒 / 834 unittest / 21 页 PPT**（v0.3.0 发布当时为 758 unittest），`main` 已推送；测试集由 **427 个黑盒 `*.lwt` 程序 + 38 项 LWT 原生自测**组成，Python runner 只驱动公开 CLI（`python -m lwt`），断言函数 `expect` 本身用 LWT 编写，符合第 8 章任务 2“用 LWT 测试 LWT”口径，逐项打勾见[功能清单](docs/feature-checklist.md)。现场人工 GUI A–E 仍由本人验收（`REGISTERED 0/5`、`NOT_RUN`）；当前状态见 [project.md](project.md) 和[交付清单](docs/delivery-manifest.json)。
+本仓库实现 LWT 语言、解释器、黑盒测试、性能对比、开发指南和 Agent 编写的应用。S31–S41 已由主窗口复核并进入本地 `main`；S12 最终交付候选也已通过复核并集成。S42（语言核心 0.2）、S43（确定性并发 §11）、S44（引擎可验证加速）、S45（最终交付加固）、S46（并发有界系统探索）、S47（提交可达性与首次盲测）、S48（证据自洽与指南消融）、S49（答辩彩排与一致性收敛）、S50（单命令 unittest 红线清零）、S51（教师第一屏与现场预案）、S52（第 8 章覆盖与性能维度）、S53（变异探针与 MCP 接口）、S54（PPT 真渲染与键序盲区闭环）、S55（用 LWT 测试 LWT 的原生自测与功能清单）与 S56（v0.3.0 正式发布、PPT 校准与人机分工证据）**已执行完成并合入 `main`**；S57（[LWT 金矿争夺](docs/s57-gold-rush.md)：每个机器人一个 LWT 任务的并发游戏，并修复 `--check`/LSP 遇模块限定 `spawn` 崩溃等两处缺陷）、S58（[鲁棒性复检](docs/s58-robustness.md)：修复同时存活任务超过 8 个即永久挂起、源码嵌套约 58 层即泄露 Python traceback 两处解释器缺陷）与 S59（[架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增[系统架构文档](docs/architecture.md)及受测试约束的 10 条分层规则、固定种子全链路模糊测试）与 S60（[宿主条件](docs/s60-host-conditions.md)：Ctrl+C 中断不再泄露 traceback 或挂起，输出端与标准流被关闭时给出规范诊断，模糊测试新增宿主阶段）在本地功能分支 `feature/s57-gold-rush` 完成，**推送、合入 `main` 与发版待本人决定**；当前版本 **0.3.0**（附注标签 `v0.3.0`，变更见 [CHANGELOG.md](CHANGELOG.md)），本分支 **404 黑盒 / 854 unittest / 21 页 PPT**（v0.3.0 发布当时为 758 unittest），`main` 已推送；测试集由 **427 个黑盒 `*.lwt` 程序 + 38 项 LWT 原生自测**组成，Python runner 只驱动公开 CLI（`python -m lwt`），断言函数 `expect` 本身用 LWT 编写，符合第 8 章任务 2“用 LWT 测试 LWT”口径，逐项打勾见[功能清单](docs/feature-checklist.md)。现场人工 GUI A–E 仍由本人验收（`REGISTERED 0/5`、`NOT_RUN`）；当前状态见 [project.md](project.md) 和[交付清单](docs/delivery-manifest.json)。
 
 教师/助教入口：[**SUBMISSION.md**](SUBMISSION.md)（8 项提交内容 → 路径/命令/证据/状态，含三分钟验收路径）。 课程第 8 章任务 1–5 的仓库证据与复算命令见 [SUBMISSION.md 的口径对照](SUBMISSION.md#课程第-8-章口径对照任务-15)。
 
@@ -12,7 +12,7 @@ python -m lwt --help                    # 用法与全部入口摘要（-h 同�
 python -m lwt examples/guide/hello.lwt  # hello, LWT / 42
 ```
 
-`--help`/`--version` 是 S45 新增的早退开关，不执行任何 LWT 源码、退出码 0；它们只在单独出现时生效，不影响 `SOURCE [-- ARGS...]`。版本号以 [delivery-manifest.json](docs/delivery-manifest.json) 为唯一来源。
+`--help`/`--version` 是 S45 新增的早退开关，不执行任何 LWT 源码、退出码 0；它们只在单独出现时生效，不影响 `SOURCE [-- ARGS...]`。版本号以 [delivery-manifest.json](docs/delivery-manifest.json) 为唯一来源。运行中按 Ctrl+C 会输出 `lwt: interrupted` 并以 130 退出；把输出接到 `| head` 等只读前几行的命令上时，读端关闭后程序以 `RuntimeError: could not write standard output`、退出码 3 结束，这是预期行为（S60）。
 
 ## 一图看懂
 
@@ -87,10 +87,11 @@ app/      Python 前端 ──subprocess──► python -m lwt app/*.lwt ──
 44. [S33 测试工作台执行报告](docs/s33-testing-workbench.md)：runner JSON/字节契约、Test Explorer 与真实 Extension Host/DAP 验收。
 45. [CHANGELOG](CHANGELOG.md)：按版本记录的变更；未发布部分在 `[Unreleased]`。
 46. [人机分工证据表](docs/human-agent-collaboration.md)：六个环节里本人、规划 AI、执行 AI 各做了什么，以及复核抓到 AI 错误的实例。
-47. [Agent 开发记录](docs/agent-dev-log.md)：S10–S59 逐阶段的需求、产出、复核修正与证据；S34–S56 的阶段报告见 [project.md](project.md)。
+47. [Agent 开发记录](docs/agent-dev-log.md)：S10–S60 逐阶段的需求、产出、复核修正与证据；S34–S56 的阶段报告见 [project.md](project.md)。
 48. [S57 金矿争夺报告](docs/s57-gold-rush.md)：并发游戏、有界模型检查、S44 计时勘误。
 49. [S58 鲁棒性复检报告](docs/s58-robustness.md)：存活任务上限挂起与深嵌套 traceback 两处缺陷的根因、修复与反证。
 50. [S59 架构守卫与模糊测试报告](docs/s59-architecture-fuzz.md)：10 条分层规则、固定种子模糊测试与 v0.3.0 对照。
+51. [S60 宿主条件报告](docs/s60-host-conditions.md)：Ctrl+C、输出端关闭与标准流关闭的缺陷、修复，以及模糊测试宿主阶段在 S59/v0.3.0 上的对照。
 
 ### LWT 静态检查器（S27）
 
@@ -244,9 +245,9 @@ python tools/benchmark.py --calibration
 
 校准数据仍保存在 JSON 中并标注 `calibration`；不会纳入正式表格。更多协议、环境、源文件哈希和限制见[性能报告](reports/performance.md)。
 
-> **当前状态（S59，2026-11-30，功能分支 `feature/s57-gold-rush`）**：语言黑盒 **404 项**、unittest **834 项**（须用 `py -3.13` + Tk 8.6；本机 `python` 是无 tkinter 的 WorkBuddy 3.13.14，有 2 个测试模块导入失败）、LWT 原生自测 **38 项全通过**（`python tools/run_selftest.py`）、金矿争夺规则自测 **27 项全通过**（`python -m lwt app/lwt_gold/rules_selftest.lwt`）、PPT **21 页**、46×10 确定性稳定；本分支只在本地，`main` 仍是已推送的 v0.3.0 之后热修提交。S44 的引擎加速数字（纯执行 N=5000 提升 1.45–2.99×、启动 `--help` 1.256×）保留为 **S44 历史结论**，不是当前基线；**S57 勘误**：纯执行倍率是在 CPython 3.13.7 的单一栈对齐位置测得的，控制对齐后为 1.29–1.37×（[S57 报告 §6](docs/s57-gold-rush.md)）。计时请用 Python 3.13.13 及以上或 `tools/align_sweep.py`，3.11–3.13.12 的单次墙钟会因栈深差数倍。见 [S44 执行报告](docs/s44-performance.md) 与 [S51 报告](docs/s51-first-screen.md)。
+> **当前状态（S60，2026-12-01，功能分支 `feature/s57-gold-rush`）**：语言黑盒 **404 项**、unittest **854 项**（须用 `py -3.13` + Tk 8.6；本机 `python` 是无 tkinter 的 WorkBuddy 3.13.14，有 2 个测试模块导入失败）、LWT 原生自测 **38 项全通过**（`python tools/run_selftest.py`）、金矿争夺规则自测 **27 项全通过**（`python -m lwt app/lwt_gold/rules_selftest.lwt`）、PPT **21 页**、46×10 确定性稳定；本分支只在本地，`main` 仍是已推送的 v0.3.0 之后热修提交。S44 的引擎加速数字（纯执行 N=5000 提升 1.45–2.99×、启动 `--help` 1.256×）保留为 **S44 历史结论**，不是当前基线；**S57 勘误**：纯执行倍率是在 CPython 3.13.7 的单一栈对齐位置测得的，控制对齐后为 1.29–1.37×（[S57 报告 §6](docs/s57-gold-rush.md)）。计时请用 Python 3.13.13 及以上或 `tools/align_sweep.py`，3.11–3.13.12 的单次墙钟会因栈深差数倍。见 [S44 执行报告](docs/s44-performance.md) 与 [S51 报告](docs/s51-first-screen.md)。
 
-当前实现支持标量、变量/块、I/O、分支循环、函数、数组/record、dict 映射、throw/finally 错误恢复、协作式确定性并发（`spawn`/`join`/通道，见[并发契约卡](docs/concurrency.md)）与文本内置函数、静态函数模块。S27 `--check`、S28 `--profile`、S29 Language Server、S30 调试器和 S31–S33 VS Code 集成都属于开发工具，不属于 LWT 语言语义；LSP 不执行被分析源码，调试器会执行它。S33 阶段语言黑盒为 287 项（历史快照）；工具测试单列于 unittest。S33 在本机 Windows VS Code Extension Host 中实测 287 项发现、选择运行、失败差异、取消刷新和 DAP 断点；本阶段 SHA 的远端 CI、人工鼠标/键盘操作和 VSIX 安装未验证。S23–S30 独立审查记录不完整。S12 与 S42–S56 已合入 `main`，S57–S59 在本地功能分支。详见 [S33 执行报告](docs/s33-testing-workbench.md) 与[最终交付规划](docs/s12-final-delivery-plan.md)。
+当前实现支持标量、变量/块、I/O、分支循环、函数、数组/record、dict 映射、throw/finally 错误恢复、协作式确定性并发（`spawn`/`join`/通道，见[并发契约卡](docs/concurrency.md)）与文本内置函数、静态函数模块。S27 `--check`、S28 `--profile`、S29 Language Server、S30 调试器和 S31–S33 VS Code 集成都属于开发工具，不属于 LWT 语言语义；LSP 不执行被分析源码，调试器会执行它。S33 阶段语言黑盒为 287 项（历史快照）；工具测试单列于 unittest。S33 在本机 Windows VS Code Extension Host 中实测 287 项发现、选择运行、失败差异、取消刷新和 DAP 断点；本阶段 SHA 的远端 CI、人工鼠标/键盘操作和 VSIX 安装未验证。S23–S30 独立审查记录不完整。S12 与 S42–S56 已合入 `main`，S57–S60 在本地功能分支。详见 [S33 执行报告](docs/s33-testing-workbench.md) 与[最终交付规划](docs/s12-final-delivery-plan.md)。
 
 ## S28 执行档案与覆盖率报告
 
@@ -302,16 +303,18 @@ python -m app.lwt_gold view                                      # Tk 观战器�
 
 barrier 结算在 8 种调度下 stdout 逐字节一致，有界模型检查在 4 帧配置下穷举 485 种调度 0 违反；eager 对照组 8 种调度出 3 种终局比分；不建任务的 inline 参照除模式名外与 barrier 逐字节相同。这个应用还反过来测出 `--check`/LSP 的两处崩溃和打包守卫缺陷。参数与协议见[应用说明](app/README.md)，证据与限制见 [S57 报告](docs/s57-gold-rush.md)。
 
-## S58–S59 鲁棒性、架构守卫与模糊测试
+## S58–S60 鲁棒性、架构守卫与模糊测试
 
 S58 以“老师现场随手写一段代码”的角度给解释器做压力测试，修复了两处 v0.3.0 同样存在的缺陷：同时存活超过 8 个任务即永久挂起；约 58 层括号起泄露 Python traceback（现为位置化 `SyntaxError`，退出 2）。见 [S58 报告](docs/s58-robustness.md)。S59 把这类检查固化为两个仓库工具：
 
 ```powershell
 python tools/check_architecture.py --check-doc docs/architecture.md   # 10 条分层规则 + 架构文档模块表同步
-python tools/fuzz_lwt.py --sweep --seed 1 --cases 200 --out 新目录     # 病态程序全扫描 + 固定种子变异，0 崩溃退出 0
+python tools/fuzz_lwt.py --sweep --host --seed 1 --cases 200 --out 新目录   # 病态程序全扫描 + 宿主条件 + 固定种子变异，0 崩溃退出 0
 ```
 
 同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃（[证据](reports/s59-fuzz/)，[S59 报告](docs/s59-architecture-fuzz.md)）。
+
+S60 查的是另一半：运行环境对程序做了什么。修复前，运行中按 Ctrl+C 会打印 Python traceback，主任务在 `join` 一个忙任务时 Ctrl+C 甚至停不下来；`| head -1` 截断输出、在被关闭标准输入的环境里启动，也都打印 traceback。现在中断统一输出 `lwt: interrupted` 并以 130 退出（宿主信号，不占语言的 0/2/3/4），输出端关闭报带位置的 `RuntimeError: could not write standard output`（退出 3），被关闭的标准输入按输入结束处理，REPL 中 Ctrl+C 只丢弃当前语句。模糊测试新增 `--host` 阶段：51 次中断/关闭输出运行，当前分支 0 个签名，S59 上 3 个（[证据](reports/s60-host/)，[S60 报告](docs/s60-host-conditions.md)）。
 
 ## S12 最终交付
 

@@ -665,8 +665,12 @@ class S49ReportTests(unittest.TestCase):
         self.assertTrue(s58.exists(), "docs/s58-robustness.md is missing")
         self.assertIn("802", s58.read_text(encoding="utf-8"))  # frozen at S58
 
-        current = REPO_ROOT / "docs" / "s59-architecture-fuzz.md"
-        self.assertTrue(current.exists(), "docs/s59-architecture-fuzz.md is missing")
+        s59 = REPO_ROOT / "docs" / "s59-architecture-fuzz.md"
+        self.assertTrue(s59.exists(), "docs/s59-architecture-fuzz.md is missing")
+        self.assertIn("834", s59.read_text(encoding="utf-8"))  # frozen at S59
+
+        current = REPO_ROOT / "docs" / "s60-host-conditions.md"
+        self.assertTrue(current.exists(), "docs/s60-host-conditions.md is missing")
         text = current.read_text(encoding="utf-8")
         self.assertIn(str(doc["unittest_count"]), text)
         self.assertIn(f"{doc['ppt_pages']} 页", text)

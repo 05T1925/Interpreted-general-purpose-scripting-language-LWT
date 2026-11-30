@@ -88,7 +88,7 @@ LWT 是一个**手写词法/语法分析 + AST 树遍历求值**的解释器，�
 2. `modules.load_module_graph` 对入口及其 `import` 的每个文件调用 `lexer.scan` → `parser.parse`，建立独立命名空间；库模块只能含 `import` 和函数声明（规范 §9）。词法/语法错误退出 2；源码嵌套深到耗尽宿主栈时，`parser.parse` 报 `SyntaxError: source nesting too deep for this interpreter`，位置取仍未闭合的最外层括号，与 CPython 版本无关（S58）。
 3. `runtime.execute` 遍历 AST：`_execute_statement` / `_evaluate` 用精确类型分派（S44），内置函数经 `_invoke_builtin`。`emit` 写 stdout；运行时错误带源位置抛 `LwtError`，`attempt/recover/finally` 在 LWT 内捕获。
 4. 程序含 `spawn` 时才在函数内导入 `concurrency` 并创建调度器（第 4 节）；不含时进程里根本没有这个模块。
-5. 未捕获的错误由 `errors.format_diagnostic` 格式化为一行 `路径:行:列: 类别: 消息` 写 stderr，按类别退出 2/3/4；成功退出 0。任何路径都不得打印 Python traceback（规范 §7）。
+5. 未捕获的错误由 `errors.format_diagnostic` 格式化为一行 `路径:行:列: 类别: 消息` 写 stderr，按类别退出 2/3/4；成功退出 0。任何路径都不得打印 Python traceback（规范 §7）。宿主条件由入口 `cli.console_main` 收口（S60）：Ctrl+C 输出 `lwt: interrupted`、退出 130，`spawn` 程序先经 `Scheduler.interrupt()` 停止全部任务；输出端关闭报 `RuntimeError: could not write standard output`、退出 3；被关闭的标准流在 `_configure_standard_streams` 里替换为“输入结束 / 写即失败 / 空设备”。
 
 ### 3.2 静态检查与语言服务：`--check`、`python -m lwt.lsp_server`
 
@@ -140,7 +140,7 @@ MCP 服务只做协议翻译：`tools/call` 被翻译成 `python -m lwt ...` 子
 | 内置函数签名只有一份（`builtin_signatures`） | 运行时、检查器、LSP 不会各自漂移 | 新增内置要改三处实现但只登记一次 | `test_s57_every_builtin_has_hover_text` |
 | 静态函数模块（无顶层执行、无动态加载） | 模块图在执行前即确定，检查器与 LSP 可完整分析 | 不能按条件加载模块 | [规范 §9](language-spec.md#9-静态函数库模块s25) |
 | 单令牌协作式并发，而非抢占式线程 | 每次交错可记录、可重放、可系统枚举 | 不提供并行加速；每任务占一个宿主线程 | [并发契约卡](concurrency.md)、[S46 模型检查](s46-concurrency-verification.md) |
-| 错误是带位置的值，宿主限制也要翻译 | 用户只见 LWT 诊断，退出码稳定在 0/2/3/4 | 每个宿主极限都要找到并翻译（S58 补了嵌套深度） | 规范 §7、`tests/test_deep_nesting.py` |
+| 错误是带位置的值，宿主限制也要翻译 | 用户只见 LWT 诊断，退出码稳定在 0/2/3/4 | 每个宿主极限都要找到并翻译（S58 补了嵌套深度，S60 补了中断与输出关闭） | 规范 §7、`tests/test_deep_nesting.py` |
 | 开发工具共享前端，静态工具不执行 | 一处修语法，所有工具受益；分析不可信代码是安全的 | 工具 bug 会同时影响多个入口（S57 的限定 `spawn` 崩溃即如此） | 本文 `never-executes` 规则 |
 | 应用经公开 CLI 运行 LWT | 应用证据就是黑盒证据，教师可原样复现 | 进程启动开销；需要设计行协议 | `apps-via-cli` 规则 |
 | 数字只有一个来源（`delivery-manifest.json`） | 防止 30 多份文档的计数互相矛盾 | 改计数要跑生成器和文档门禁 | `tests/test_doc_consistency.py` |
@@ -154,7 +154,7 @@ MCP 服务只做协议翻译：`tools/call` 被翻译成 `python -m lwt ...` 子
 | 非 `spawn` 程序不加载 `lwt.concurrency` | `tests/test_startup.py`（运行期）+ `lazy-concurrency`（结构） |
 | 调度确定、轨迹可重放、篡改被拒 | `tests/cases/concurrency/`、`tools/run_concurrency_determinism.py`、`tools/model_check_concurrency.py` |
 | 任意多个存活任务不挂起 | `tests/cases/concurrency/many-blocked-receivers`、`spawn-chain-depth`、`ManyLiveTasksTests` |
-| 不泄露 traceback、不挂起、退出码只在 0/2/3/4 | `tests/test_deep_nesting.py`、`tests/cases/cli-errors/deep-nesting-is-syntax-error`、`tools/fuzz_lwt.py --sweep`（11 类病态程序 × 10 个深度 + 随机变异，CI 每格运行） |
+| 不泄露 traceback、不挂起、退出码只在 0/2/3/4（用户中断为 130） | `tests/test_deep_nesting.py`、`tests/test_host_conditions.py`、`tests/cases/cli-errors/deep-nesting-is-syntax-error`、`tools/fuzz_lwt.py --sweep --host`（11 类病态程序 × 10 个深度、51 次中断/关闭输出运行、随机变异，CI 每格运行） |
 | 每个规范小节都有黑盒用例 | `python tools/check_project_integrity.py --require-all-referenced` |
 | 文档数字与 manifest 一致 | `tests/test_doc_consistency.py`、`tests/test_delivery_readiness.py` |
 
@@ -181,7 +181,7 @@ MCP 服务只做协议翻译：`tools/call` 被翻译成 `python -m lwt ...` 子
 
 ```powershell
 python tools/check_architecture.py                                # 10 条规则
-python tools/fuzz_lwt.py --sweep --seed 1 --cases 50                # 病态程序全扫描 + 50 例变异
+python tools/fuzz_lwt.py --sweep --host --seed 1 --cases 50         # 病态程序全扫描 + 宿主条件 + 50 例变异
 python tools/check_architecture.py --check-doc docs/architecture.md  # 第 2 节是否与代码一致
 python -m unittest tests.test_architecture -v                     # 规则会抓到注入的违规
 ```

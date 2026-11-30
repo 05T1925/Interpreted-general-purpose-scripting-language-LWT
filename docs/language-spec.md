@@ -199,12 +199,15 @@ S29 增加独立开发工具 `python -m lwt.lsp_server`，通过 stdio 提供明
 |---|---|---:|
 | 成功 | 程序完整执行 | 0 |
 | `LexError` / `SyntaxError` | 非法字符/转义，缺分号，非法左值，函数外 `return`，循环外 `break`/`continue`（包括未进入本函数循环的函数体），`record` 声明字段重复（第二个字段名位置） | 2 |
-| `RuntimeError` / `User` | 未定义变量、类型/边界/除零、重复绑定、`fail`、`read_text` 失败、dict 非法键/重复键/缺键读取、`throw` 非字符串非 Error 值；`throw` 字符串产生类别 `User`，`throw` Error 值保留其类别；若被动态 handler 捕获则按第 10 节恢复，否则；第 11 节的死锁（`deadlock detected`）、任务内 `input()`、宿主异常包装（`internal task failure`）、`join` 自己/非 Task、通道类型错误与关闭后 `send` | 3 |
+| `RuntimeError` / `User` | 未定义变量、类型/边界/除零、重复绑定、`fail`、`read_text` 失败、dict 非法键/重复键/缺键读取、`throw` 非字符串非 Error 值；`throw` 字符串产生类别 `User`，`throw` Error 值保留其类别；若被动态 handler 捕获则按第 10 节恢复，否则；第 11 节的死锁（`deadlock detected`）、任务内 `input()`、宿主异常包装（`internal task failure`）、`join` 自己/非 Task、通道类型错误与关闭后 `send`；标准输出无法写入（读端已关闭，`could not write standard output`，S60） | 3 |
 | `CliError` / `FileError` | CLI 用法、源文件读取/UTF-8 解码失败、调度开关互斥/未知策略、轨迹重放的任何绑定字段不符（含源摘要、程序实参、策略、决策序号、chosen 不在 ready） | 4 |
+| 用户中断 | 运行中按 Ctrl+C（宿主信号，不是语言错误类别，`attempt` 不能捕获）；stderr 一行 `lwt: interrupted`（S60） | 130 |
 
 源码相关诊断的一行格式为 `<source-path>:<line>:<column>: <类别>: <简短消息>`，写 stderr 并以 LF 结束；源文件路径使用 CLI 实参原文。无源码位置的 CLI/源文件错误为 `lwt: <类别>: <简短消息>`。消息中的换行、CR 转义成可见的 `\n`、`\r`，不得附带 Python traceback。词法错误指向非法字符/转义反斜杠/未闭合字符串开引号；语法错误指向第一个不符合预期的 token，文件结束时使用 EOF 位置（末字符之后，按规范化换行计数）。运行时错误指向触发运算符、访问符、赋值号或调用名；未定义变量读取指向该名字，构造错误指向类型名，条件/遍历类型错误指向 `when`、`while`、`each`，重复绑定指向后一个声明名。源文件必须先完整词法分析，再完整语法分析成功，才允许登记声明或执行任何普通语句；词法阶段的首错先报告，词法成功后才报告语法阶段的首错，不要求错误恢复或多错误聚合。运行时首个错误终止程序，先前完成的 stdout 输出保留。
 
 解释器预定采用 Python 3.10+ 标准库、手写 lexer/parser、AST 树遍历运行时；不得用 Python `eval` 或 `exec` 执行 LWT 源码。这是**实现约束**，不是 LWT 用户程序可观察的语义。实现不得泄露 Python traceback；若宿主调用栈限制被触及，应转为 LWT 错误，但本版本不承诺“512 层”等固定可移植上限。执行期（深递归、超长运算链）报 `RuntimeError: host recursion limit reached`，退出 3；源码本身嵌套过深、解析时即触及宿主栈（S58 实测本机约 58 层括号、100 层数组字面量或嵌套调用、500 层块）报 `SyntaxError: source nesting too deep for this interpreter`，位置为触及上限时仍未闭合的最外层括号（无括号时为该串前缀运算符的第一个），因此与宿主版本无关，退出 2。内存耗尽或进程被外部终止不属于本语言正常错误契约。
+
+**宿主条件（S60）。** 运行环境对程序做的事同样不得留下 traceback 或挂起的进程。①**用户中断**：任何入口（普通执行、`--check`、`--profile`、`--schedule*`）在运行中收到 Ctrl+C，stderr 写一行 `lwt: interrupted`，退出码 130（沿用 shell 的 128 + SIGINT 约定，不占用语言的 0/2/3/4）；使用 `spawn` 的程序先停止全部任务：等待中的任务不再恢复执行，正在运行的任务在下一个调度点或下一条 `emit` 处停止，解释器最多再等 0.5 s，不再输出；`--schedule-log` 不写轨迹。`--repl` 中的 Ctrl+C 只丢弃正在输入或执行的那条语句，会话保留。②**输出端关闭**（如 `python -m lwt p.lwt | head -1`）：`emit` 写失败是 `RuntimeError: could not write standard output`，位置为该 `emit`，退出 3，可被 `attempt` 捕获（与 `read_text` 失败一致）；若失败发生在程序结束时的最后一次写出，则报无位置的 `lwt: RuntimeError: could not write standard output`，退出 3。③**标准流在启动前已被关闭**（`0<&-`、`1>&-`、`2>&-`）：关闭的输入按输入结束处理（`input()` 返回 `null`）；关闭的输出同②；关闭的错误流使诊断无处可写，但退出码不变。Windows 上若 stdin 是匿名管道且写端一直不关，阻塞中的 `input()` 不能被 Ctrl+C 打断（操作系统限制；控制台读取可以），写端关闭后立即按①结束。
 
 ## 8. 规范性示例与设计决策
 
@@ -481,7 +484,7 @@ EBNF 见第 3 节 `spawn_expr`。`spawn` 是前缀表达式：`spawn f(a, b)` �
 
 ### 11.4 调度策略与轨迹
 
-单令牌模型：就绪任务按策略选择，被选中的任务持有令牌运行到下一个调度点。维护七项不变量（实现模块 docstring 与单测须断言）：I1 单令牌（调度器持有 owner，其他任务线程等待）；I2 切换只在五个调度点（热路径无钩子）；I3 状态加锁（`ready`、`blocked`、`owner`、任务表同一把锁）；I4 令牌必归还（`try/finally` 保证正常/异常/死锁三路径都交还并唤醒）；I5 选择是纯函数（只看就绪集合、策略、决策序号、PRNG 状态，不看时间/线程 id/字典迭代顺序，遍历前先按任务编号排序）；I6 无 traceback 泄漏（任务错误转 `LwtError`，`SystemExit`/`KeyboardInterrupt` 不被吞）；I7 线程不泄漏（进程退出前所有任务线程结束，死锁路径设 shutdown 并唤醒全部等待者）。同时存活的任务数**没有固定上限**（S58 前的实现因线程池上限 8 在第 9 个存活任务处静默挂起，已修复）；每个任务占用一个宿主线程，实际可同时存活的数量受宿主内存约束，这是实现限制而非语言规定。已结束的任务立即释放其线程。
+单令牌模型：就绪任务按策略选择，被选中的任务持有令牌运行到下一个调度点。维护七项不变量（实现模块 docstring 与单测须断言）：I1 单令牌（调度器持有 owner，其他任务线程等待）；I2 切换只在五个调度点（热路径无钩子）；I3 状态加锁（`ready`、`blocked`、`owner`、任务表同一把锁）；I4 令牌必归还（`try/finally` 保证正常/异常/死锁三路径都交还并唤醒）；I5 选择是纯函数（只看就绪集合、策略、决策序号、PRNG 状态，不看时间/线程 id/字典迭代顺序，遍历前先按任务编号排序）；I6 无 traceback 泄漏（任务错误转 `LwtError`，`SystemExit`/`KeyboardInterrupt` 不被吞；S60 起主线程的中断先通知调度器停止全部任务再向外传播，由 CLI 报 `lwt: interrupted` 并以 130 退出）；I7 线程不泄漏（进程退出前所有任务线程结束，死锁路径设 shutdown 并唤醒全部等待者）。同时存活的任务数**没有固定上限**（S58 前的实现因线程池上限 8 在第 9 个存活任务处静默挂起，已修复）；每个任务占用一个宿主线程，实际可同时存活的数量受宿主内存约束，这是实现限制而非语言规定。已结束的任务立即释放其线程。
 
 **fifo（默认）**：使用一个**先进先出队列**——`spawn` 创建的任务与 `yield()` 让出的任务都进入队尾，队首出队运行。这是避免饥饿的必要条件：若把让出的任务放回「就绪集合」并每次取最小编号，低编号任务会持续自我调度、饿死其它任务（WP0 原型实测发现，见 `docs/s42-feasibility.md` §6）。任务书原表述「选择任务编号最小的就绪任务」精确化为「**同一批初始 spawn 入队时按编号排序**，此后以 FIFO 队列顺序为准」；该精确化已写入本规范并在阶段报告「语义决策与偏离」记录。
 

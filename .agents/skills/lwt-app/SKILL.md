@@ -48,5 +48,6 @@ S57–S58 的经验（写多任务程序或较大的程序时，详见[并发契
 
 - **要确定性输出就用锁步屏障**：每个任务一对专属 inbox/outbox，协调者每轮先全部 `send`、再按编号全部 `receive`，收齐后一次结算；不要“谁先回来先结算”。每个任务的循环体包在 `attempt/recover` 里，出错时回发一条退赛消息，别让一个任务的错误拖垮全局。
 - `spawn m.f(...)` 可直接派生模块函数；任务内不能 `input()`，交互输入由主任务读。同时存活的任务数没有固定上限，但每个任务占一个宿主线程，不要让成千上万个任务长期阻塞。
+- **退出码 3 不一定是程序错**：用 `| head`、`Select-Object -First` 截断输出时，读端一关程序就以 `RuntimeError: could not write standard output`、退出 3 结束；判断程序对不对要看完整输出。运行中被 Ctrl+C 中断是 `lwt: interrupted`、退出 130（S60）。
 - **嵌套别太深**：解析器靠宿主栈递归，约 50 层以上的括号/嵌套调用会报 `SyntaxError: source nesting too deep for this interpreter`，超长运算链会让 `--check` 报 `STC050`。拆成多条 `let` 即可。
 - **规则放进只含函数的模块，再用 LWT 写自测**：`fn expect(cond, name)` 逐项打印 `[PASS]`/`[FAIL]` 并在末尾给总数，参考 `tests/selftest/lwt_selftest.lwt` 与 `app/lwt_gold/rules_selftest.lwt`。

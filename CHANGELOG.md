@@ -8,6 +8,7 @@
 
 ### Added
 
+- 模糊测试宿主阶段 `fuzz_lwt.py --host`：27 个固定程序在模拟 Ctrl+C 与启动即关闭标准输出两种条件下运行（51 次），判据另允许中断专用的退出码 130 并禁止 `Exception ignored`；同一组运行在当前分支 0 个签名、S59 上 3 个、v0.3.0 上 4 个（其中 1 个是该阶段第一版的假象，见 `reports/s60-host/NOTE.md`）。CI 的模糊测试步骤已加上 `--host`（S60，[报告](docs/s60-host-conditions.md)）。
 - LWT 金矿争夺 `app/lwt_gold/`：最多 4 个机器人各自是一个 `spawn` 出来的 LWT 任务，裁判只通过通道与它们通信。默认的 barrier 结算先收齐每帧全部回复再同时结算，任何调度下 stdout 逐字节一致；eager 结算是故意保留的竞态对照组。机器人有各自的错误边界（崩溃退赛、比赛继续）和冲突后随机退避（不活锁）。规则另有 LWT 原生自测 27 项。无任务的 inline 顺序参照除模式名外与 barrier 逐字节相同；支持一名人类玩家（主任务读 stdin）与存档逐字节复盘 `verify`；有界模型检查在 4 帧配置下穷举 485 种调度，barrier 无违反。Python 只读协议并绘图：`python -m app.lwt_gold play|verify|prove|view`（S57，[报告](docs/s57-gold-rush.md)、[确定性证据](reports/s57-gold-rush/determinism.md)）。
 - 栈对齐扫描 `tools/align_sweep.py`：在 CPython 帧数据栈的一个 16 KiB 块周期内按垫栈深度测 LWT 程序的纯执行，报告“最好对齐”耗时与最大/最小比，可用 `--rev` 测历史版本、`--python` 换解释器、`--compare` 对比（S57，[报告 §6](docs/s57-gold-rush.md)、[证据](reports/s57-align/)）。
 - 架构守卫 `tools/check_architecture.py` 与[系统架构文档](docs/architecture.md)：用标准库 `ast` 解析 import 图，检查 10 条规则（模块已登记层级、导入可解析、不向上层依赖、无环、`--check`/LSP 到达不了求值器、前端纯净、并发模块只懒加载且调度器不依赖求值器、MCP 只经公开 CLI、解释器不依赖应用与工具、应用只经公开 CLI 运行 LWT）；架构文档的模块表由工具生成，`tests/test_architecture.py` 校验同步，并在仓库副本里逐条注入违规证明规则会变红（S59，[报告](docs/s59-architecture-fuzz.md)）。
@@ -22,6 +23,8 @@
 
 ### Fixed
 
+- 运行中按 Ctrl+C：单线程程序打印 `KeyboardInterrupt` traceback；主任务 `join` 一个不经过调度点的任务、或多个任务互相让步时**永久挂起**（`Scheduler.close()` 无限期等待）。现在任何入口都输出 `lwt: interrupted` 并以 130 退出，全部任务先停止；`--repl` 中只丢弃当前语句（S60）。
+- 输出端关闭（`| head -1`）时主任务打印 `OSError` traceback、任务内报含糊的 `internal task failure`、最后一次写出失败打印 `Exception ignored`；标准输入在启动前被关闭时任何程序都打印 `AttributeError` traceback。现在输出失败是带位置的 `RuntimeError: could not write standard output`（退出 3，可被 `attempt` 捕获），关闭的输入按输入结束处理，关闭的错误流不影响退出码（S60，[报告](docs/s60-host-conditions.md)）。
 - **同时存活的任务超过 8 个时，程序永久挂起**，既不输出也不报 `deadlock detected`。任务原先跑在 8 线程的线程池上，等令牌时不归还线程；第 9 个任务在线程池里排队从未启动，调度器却把令牌交给了它。例如 9 个任务同时阻塞在 `receive`，或每层 `spawn` 再 `join` 下一层的 9 层任务链。现在每个任务一个专用线程，已结束的任务立即释放线程（此前要等整个程序结束，内存随累计任务数增长）。调度决策与轨迹格式不变（S58，[报告 §2](docs/s58-robustness.md)）。
 - **嵌套稍深的源码打出 Python traceback**、退出码 1，违反规范 §7。约 58 层括号、100 层数组字面量或嵌套调用、500 层块即触发，影响运行、`--check`、`--profile`、调试器与 Language Server。现在报 `SyntaxError: source nesting too deep for this interpreter`（退出 2）；静态检查器遇超长运算链报新诊断码 `STC050`；`--profile` 报 `CliError`（退出 4）；Language Server 照常发布诊断、不崩溃（S58，[报告 §3](docs/s58-robustness.md)）。
 - `python -m lwt --check` 与 Language Server 遇到模块限定的 `spawn m.f(...)` 时抛出 Python traceback，而不是规范 §11.8 承诺的 `E-SPAWN-001/002` 诊断；Language Server 对 24 个内置函数中的 14 个（S42 映射与 `error`、S43 并发函数）没有悬停文本，分析任何调用它们的程序都会 `KeyError`。两处都由金矿争夺首次用到模块函数 spawn 时发现，回归测试先红后绿（S57，[报告 §5](docs/s57-gold-rush.md)）。

@@ -1,8 +1,8 @@
 # LWT 项目上下文
 
-> Agent 当前状态入口。核对日期：2026-11-30。每次开始任务都重新检查 Git 和远端；阶段历史见[仓库工作流](docs/repository-workflow.md)，当前关系见[阶段路线图](阶段执行与审查路线图.md)。
+> Agent 当前状态入口。核对日期：2026-12-01。每次开始任务都重新检查 Git 和远端；阶段历史见[仓库工作流](docs/repository-workflow.md)，当前关系见[阶段路线图](阶段执行与审查路线图.md)。
 
-> **当前结论：** `main` 与远端 `main` 为 `75eb80c`（v0.3.0 加 S56.1 热修，四格 CI 通过；附注标签 `v0.1.0`、`v0.3.0`）。本地功能分支 `feature/s57-gold-rush` 在其上增加 S57 金矿争夺、S58 两处解释器缺陷修复与 S59 架构守卫/可复现模糊测试/文档同步，推送、合入与发版待本人决定；计数以 [manifest](docs/delivery-manifest.json) 为准，结构见[架构文档](docs/architecture.md)。现场人工 GUI A–E、教师线下验收与教学云平台上传仍未完成，不据此声称验收或评分通过。S12 的历史结论见[S12 主窗口复核](docs/s12-main-review.md)。
+> **当前结论：** `main` 与远端 `main` 为 `75eb80c`（v0.3.0 加 S56.1 热修，四格 CI 通过；附注标签 `v0.1.0`、`v0.3.0`）。本地功能分支 `feature/s57-gold-rush` 在其上增加 S57 金矿争夺、S58 两处解释器缺陷修复、S59 架构守卫/可复现模糊测试/文档同步与 S60 宿主条件修复（Ctrl+C、输出端与标准流关闭），推送、合入与发版待本人决定；计数以 [manifest](docs/delivery-manifest.json) 为准，结构见[架构文档](docs/architecture.md)。现场人工 GUI A–E、教师线下验收与教学云平台上传仍未完成，不据此声称验收或评分通过。S12 的历史结论见[S12 主窗口复核](docs/s12-main-review.md)。
 
 > **S42（2026-11-07，执行窗口）：** 以 `main = 5027860efc8a1cce342ca13b1434d7724aeeffc4` 为基线，在 `feature/lwt-core-0.2` 分支承接并收尾 LWT 0.2 语言核心增强：dict 映射、throw/finally、交互 REPL、单进程运行时画像，以及 log_report.lwt 的 dict 计数改造（输出字节不变）。基线黑盒 330/330；新增 24 个 throw/finally 黑盒后全量 **354/354**，完整性 `cases=354; matrix_links=401; referenced_cases=304`。执行窗口报告见[S42 执行报告](docs/s42-execution-report.md)。该分支**不推送、不合并、不打标签**；最终 SHA 的 Actions、Python 3.10/Linux 与现场人工 GUI 均为未验证。基线裁决理由（含 `milestone/final-acceptance` 独立文档线）见 S42 报告 §1.1。
 
@@ -31,6 +31,8 @@
 > **S58（2026-11-30，规划复核窗口直接实现，同一本地分支）：** [鲁棒性复检](docs/s58-robustness.md)：对 555 个 `.lwt` 文件跑检查器与 89,981 个位置的 LSP 查询、约 1,600 例全链路变异模糊测试均无崩溃；病态输入测出两处解释器缺陷并修复——①任务跑在 8 线程的线程池上、等令牌时不归还线程，第 9 个同时存活的任务永远不启动却被交令牌，程序静默挂起（改为每任务专用线程，已结束任务立即释放线程）；②递归下降解析器在约 58 层括号处触及 CPython 栈上限，所有入口打出 traceback、退出 1（改为位置化 `SyntaxError` 退出 2，检查器新增 `STC050`）。黑盒 401→404、unittest 794→802；修复前新测试均为红。
 
 > **S59（2026-11-30，规划复核窗口直接实现，同一本地分支）：** [架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增 [系统架构文档](docs/architecture.md)（分层图、四条数据流、并发子系统、设计决策、不变量与守卫、扩展步骤）与 `tools/check_architecture.py`，把“`--check`/LSP 不执行程序”“非 spawn 程序不加载并发模块”“MCP 与应用只经公开 CLI”等文档说法变成 import 图上的 10 条规则，模块表由工具生成并受测试约束，每条规则都用注入违规证明会变红；新增 `tools/fuzz_lwt.py` 固定种子全链路模糊测试，同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃。README、开发指南、Skill、并发契约卡与 Agent 开发记录（补 S40–S59）同步。不改语言语义，黑盒数不变。
+
+> **S60（2026-12-01，规划复核窗口直接实现，同一本地分支）：** [宿主条件](docs/s60-host-conditions.md)：先排除运行期值这一层（29 个边界场景均为规范诊断），再查运行环境对程序做的事，修复三类 v0.3.0 同样存在的缺陷——①Ctrl+C：单线程死循环打印 traceback；主任务 `join` 忙任务或 20 个让步任务时永久挂起（`Scheduler.close()` 无限期等待到不了调度点的线程）；②输出端关闭（`| head -1`）：主任务打印 `OSError` traceback，任务内报含糊的 `internal task failure`；③标准输入被关闭时任何程序都 `AttributeError`。现在中断输出 `lwt: interrupted`、退出 130，输出失败为带位置的 `RuntimeError`（退出 3），关闭的输入按输入结束处理，REPL 的 Ctrl+C 只丢弃当前语句。`fuzz_lwt.py` 新增 `--host` 阶段（51 次运行）：当前 0 个签名、S59 上 3 个、v0.3.0 上 4 个（1 个为工具第一版的假象，已标注）。unittest 834→854，黑盒不变。
 
 ## 目标与课程评分
 
@@ -88,7 +90,7 @@ S0–S30 已在 main 的历史中；S23–S30 是按用户授权纳入本地主�
 - LWT 原生自测（用 LWT 测试 LWT）：python tools/run_selftest.py；金矿争夺规则自测：python -m lwt app/lwt_gold/rules_selftest.lwt
 - 金矿争夺：python -m lwt app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40；观战器 python -m app.lwt_gold view；确定性证据 python -m app.lwt_gold prove --ticks 60 --out 新目录
 - 架构守卫（10 条分层规则 + 架构文档模块表同步）：python tools/check_architecture.py --check-doc docs/architecture.md
-- 全链路模糊测试：python tools/fuzz_lwt.py --sweep --seed 1 --cases 200 --out 新目录（10 类×10 深度病态程序全扫描 + 固定种子变异；0 崩溃退出 0）
+- 全链路模糊测试：python tools/fuzz_lwt.py --sweep --host --seed 1 --cases 200 --out 新目录（11 类×10 深度病态程序全扫描 + 51 次中断/关闭输出的宿主条件运行 + 固定种子变异；0 崩溃退出 0）
 - 计时（控制 CPython 帧数据栈对齐）：python tools/align_sweep.py --case "dict=bench/dict_counts.lwt 5000"
 
 语言开发工具边界见[正式规范](docs/language-spec.md)、[静态检查](docs/static-checker.md)、[Language Server](docs/language-server.md)、[调试器](docs/debugger.md)、[VS Code 扩展](docs/vscode-extension.md)和[S33 测试工作台报告](docs/s33-testing-workbench.md)。发生冲突时以作业原文、正式语义和当前实测证据为准。
