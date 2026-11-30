@@ -1,0 +1,5 @@
+fn f(n) {
+    when (n == 0) {
+    }
+    return join(spawn f(n - 1)) + 1;
+}

@@ -1,0 +1,122 @@
+{
+  "schema": "lwt-fuzz/1",
+  "tool": "python tools/fuzz_lwt.py",
+  "seed": 1,
+  "sweep": true,
+  "sweep_cases": 110,
+  "planned_cases": 410,
+  "executed_cases": 410,
+  "corpus_files": 558,
+  "corpus": "--corpus-root (another checkout)",
+  "mutant_digest": "a57bf4c0e852f284e61099b9929194d57346071039db3e44d0d5551599f19f10",
+  "run_through_cli": true,
+  "timeout_s": 3.0,
+  "python": "3.13.7",
+  "operators": {
+    "line": 93,
+    "pathological": 141,
+    "token": 176
+  },
+  "static_outcomes": {
+    "CRASH@check+lsp": 20,
+    "CRASH@lsp": 70,
+    "CRASH@parse+lsp": 33,
+    "LwtError@modules": 3,
+    "LwtError@parse": 156,
+    "LwtError@scan": 10,
+    "ok": 118
+  },
+  "cli_outcomes": {
+    "CRASH:hang": 33,
+    "CRASH:traceback": 33,
+    "exit:0": 123,
+    "exit:2": 166,
+    "exit:3": 52,
+    "exit:4": 3
+  },
+  "crash_count": 8,
+  "crashes": [
+    {
+      "case": 3,
+      "signature": "lsp:RecursionError",
+      "detail": "RecursionError: maximum recursion depth exceeded at lwt/parser.py:504 _check",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:parens:57",
+      "lines": 2,
+      "minimised_lines": 1,
+      "minimised": true
+    },
+    {
+      "case": 4,
+      "signature": "parse:RecursionError",
+      "detail": "RecursionError: maximum recursion depth exceeded at lwt/parser.py:301 _left_associative",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:parens:58",
+      "lines": 2,
+      "minimised_lines": 1,
+      "minimised": true
+    },
+    {
+      "case": 4,
+      "signature": "run:traceback",
+      "detail": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\parser.py\", line 301, in _left_associative\n    expression = next_level()\n  File \"<interpreter>\\lwt\\parser.py\", line 282, in _logic_and\n    return self._left_associative(self._equality, frozenset({TokenKind.AND}))\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRecursionError: maximum recursion depth exceeded\n",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:parens:58",
+      "lines": 2,
+      "minimised_lines": 1,
+      "minimised": true
+    },
+    {
+      "case": 67,
+      "signature": "check:RecursionError",
+      "detail": "RecursionError: maximum recursion depth exceeded at lwt/analyzer.py:480 _analyze_expression",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:chain:300",
+      "lines": 2,
+      "minimised_lines": 1,
+      "minimised": true
+    },
+    {
+      "case": 80,
+      "signature": "lsp:KeyError",
+      "detail": "KeyError: 'join' at lwt/language_service.py:554 visit_expression",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:task-chain:1",
+      "lines": 8,
+      "minimised_lines": 5,
+      "minimised": true
+    },
+    {
+      "case": 82,
+      "signature": "run:hang",
+      "detail": "no exit within 3.0 s",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:task-chain:10",
+      "lines": 8,
+      "minimised_lines": 8,
+      "minimised": false
+    },
+    {
+      "case": 100,
+      "signature": "check:AttributeError",
+      "detail": "AttributeError: 'SpawnExpression' object has no attribute 'member' at lwt/modules.py:56 <genexpr>",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:module-spawn:1",
+      "lines": 14,
+      "minimised_lines": 4,
+      "minimised": true
+    },
+    {
+      "case": 100,
+      "signature": "lsp:AttributeError",
+      "detail": "AttributeError: 'SpawnExpression' object has no attribute 'member' at lwt/modules.py:56 <genexpr>",
+      "source": "app/concurrent_log_report.lwt",
+      "operator": "pathological:module-spawn:1",
+      "lines": 14,
+      "minimised_lines": 4,
+      "minimised": true
+    }
+  ],
+  "elapsed_s": 271.1,
+  "oracle": "no non-LwtError escape in scan/parse/modules/check/LSP; CLI exit in {0,2,3,4}, no traceback, non-zero exit ends with one diagnostic line; a mutant's timeout is counted, a generated pathological program's timeout is a hang"
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "lwt-fuzz/1",
+  "tool": "python tools/fuzz_lwt.py",
+  "seed": 1,
+  "sweep": true,
+  "sweep_cases": 110,
+  "planned_cases": 410,
+  "executed_cases": 410,
+  "corpus_files": 558,
+  "corpus": "this repository",
+  "mutant_digest": "a57bf4c0e852f284e61099b9929194d57346071039db3e44d0d5551599f19f10",
+  "run_through_cli": true,
+  "timeout_s": 3.0,
+  "python": "3.13.7",
+  "operators": {
+    "line": 93,
+    "pathological": 141,
+    "token": 176
+  },
+  "static_outcomes": {
+    "LwtError@modules": 3,
+    "LwtError@parse": 189,
+    "LwtError@scan": 10,
+    "ok": 208
+  },
+  "cli_outcomes": {
+    "exit:0": 156,
+    "exit:2": 199,
+    "exit:3": 52,
+    "exit:4": 3
+  },
+  "crash_count": 0,
+  "crashes": [],
+  "elapsed_s": 149.9,
+  "oracle": "no non-LwtError escape in scan/parse/modules/check/LSP; CLI exit in {0,2,3,4}, no traceback, non-zero exit ends with one diagnostic line; a mutant's timeout is counted, a generated pathological program's timeout is a hang"
+}

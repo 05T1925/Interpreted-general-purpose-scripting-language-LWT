@@ -1,0 +1,13 @@
+# fuzz: needs __fuzz_module__.lwt
+import "__fuzz_module__.lwt" as m;
+let ts = [];
+let i = 0;
+while (i < 1) {
+    push(ts, spawn m.twice(i));
+    i = i + 1;
+}
+let s = 0;
+each (t in ts) {
+    s = s + join(t);
+}
+emit s;

@@ -1,0 +1,10 @@
+{
+  "case": 80,
+  "signature": "lsp:KeyError",
+  "detail": "KeyError: 'join' at lwt/language_service.py:554 visit_expression",
+  "source": "app/concurrent_log_report.lwt",
+  "operator": "pathological:task-chain:1",
+  "lines": 8,
+  "minimised_lines": 5,
+  "minimised": true
+}

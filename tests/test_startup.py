@@ -39,8 +39,15 @@ def _run_lwt(*args: str, stdin: str | None = None) -> subprocess.CompletedProces
 def _probe_modules(program: str) -> dict[str, object]:
     """Run an LWT program via the public execute API in a fresh interpreter and
     report whether the heavy scheduler stack was imported."""
+    # Record what the host already loaded before LWT is imported: a
+    # sitecustomize injected through PYTHONPATH (sandboxes, coverage tools,
+    # debuggers) may import hashlib or concurrent.futures on its own. The
+    # invariant is about what *LWT* pulls in, so only modules that were absent
+    # at baseline and present afterwards count (S59: a sandbox sitecustomize
+    # importing hashlib made this test fail on v0.3.0 itself).
     code = f"""
 import sys, json
+_baseline = set(sys.modules)
 from io import BytesIO, StringIO
 from lwt.modules import load_module_graph
 from lwt.runtime import execute
@@ -49,10 +56,13 @@ p = Path({program!r})
 g = load_module_graph(str(p))
 out = StringIO()
 execute(g.entry.program, BytesIO(b""), out, (), module_graph=g, source_path=str(p))
+def _loaded_by_lwt(name):
+    return name in sys.modules and name not in _baseline
 print("MODPROBE=" + json.dumps({{
-    "concurrency": "lwt.concurrency" in sys.modules,
-    "futures": "concurrent.futures" in sys.modules,
-    "hashlib": "hashlib" in sys.modules,
+    "concurrency": _loaded_by_lwt("lwt.concurrency"),
+    "futures": _loaded_by_lwt("concurrent.futures"),
+    "hashlib": _loaded_by_lwt("hashlib"),
+    "preloaded": sorted(n for n in ("hashlib", "concurrent.futures") if n in _baseline),
     "output": out.getvalue(),
 }}))
 """
@@ -70,6 +80,8 @@ class StartupLazyImportTests(unittest.TestCase):
 
     def test_non_spawn_program_does_not_load_concurrency(self) -> None:
         probe = _probe_modules("examples/guide/hello.lwt")
+        # lwt.concurrency itself can never be preloaded by the host.
+        self.assertNotIn("lwt.concurrency", probe["preloaded"])
         self.assertFalse(probe["concurrency"], "lwt.concurrency must not be imported")
         self.assertFalse(probe["futures"], "concurrent.futures must not be imported")
         self.assertFalse(probe["hashlib"], "hashlib must not be imported")

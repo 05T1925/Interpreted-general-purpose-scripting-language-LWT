@@ -1,0 +1,10 @@
+{
+  "case": 4,
+  "signature": "run:traceback",
+  "detail": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\parser.py\", line 301, in _left_associative\n    expression = next_level()\n  File \"<interpreter>\\lwt\\parser.py\", line 282, in _logic_and\n    return self._left_associative(self._equality, frozenset({TokenKind.AND}))\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRecursionError: maximum recursion depth exceeded\n",
+  "source": "app/concurrent_log_report.lwt",
+  "operator": "pathological:parens:58",
+  "lines": 2,
+  "minimised_lines": 1,
+  "minimised": true
+}

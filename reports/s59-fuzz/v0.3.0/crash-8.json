@@ -1,0 +1,10 @@
+{
+  "case": 100,
+  "signature": "lsp:AttributeError",
+  "detail": "AttributeError: 'SpawnExpression' object has no attribute 'member' at lwt/modules.py:56 <genexpr>",
+  "source": "app/concurrent_log_report.lwt",
+  "operator": "pathological:module-spawn:1",
+  "lines": 14,
+  "minimised_lines": 4,
+  "minimised": true
+}

@@ -27,6 +27,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Check project integrity
         run: python tools/check_project_integrity.py
+      - name: Architecture guard (layering rules, generated module table)
+        run: python tools/check_architecture.py --check-doc docs/architecture.md
+      - name: Short seeded fuzz campaign (no traceback, no hang)
+        run: python tools/fuzz_lwt.py --sweep --seed 1 --cases 50 --timeout 10
       - name: Run LWT black-box suite
         run: python tools/run_tests.py
       - name: Bounded concurrency model check

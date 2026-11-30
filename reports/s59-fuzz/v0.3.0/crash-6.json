@@ -1,0 +1,10 @@
+{
+  "case": 82,
+  "signature": "run:hang",
+  "detail": "no exit within 3.0 s",
+  "source": "app/concurrent_log_report.lwt",
+  "operator": "pathological:task-chain:10",
+  "lines": 8,
+  "minimised_lines": 8,
+  "minimised": false
+}

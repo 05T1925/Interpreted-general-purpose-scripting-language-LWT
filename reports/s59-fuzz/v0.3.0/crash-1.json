@@ -1,0 +1,10 @@
+{
+  "case": 3,
+  "signature": "lsp:RecursionError",
+  "detail": "RecursionError: maximum recursion depth exceeded at lwt/parser.py:504 _check",
+  "source": "app/concurrent_log_report.lwt",
+  "operator": "pathological:parens:57",
+  "lines": 2,
+  "minimised_lines": 1,
+  "minimised": true
+}

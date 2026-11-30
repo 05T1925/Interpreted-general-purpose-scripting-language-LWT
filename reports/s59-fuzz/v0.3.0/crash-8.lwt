@@ -1,0 +1,4 @@
+import "__fuzz_module__.lwt" as m;
+while (i < 1) {
+    push(ts, spawn m.twice(i));
+}

@@ -1,0 +1,10 @@
+{
+  "case": 67,
+  "signature": "check:RecursionError",
+  "detail": "RecursionError: maximum recursion depth exceeded at lwt/analyzer.py:480 _analyze_expression",
+  "source": "app/concurrent_log_report.lwt",
+  "operator": "pathological:chain:300",
+  "lines": 2,
+  "minimised_lines": 1,
+  "minimised": true
+}
