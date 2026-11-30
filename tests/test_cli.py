@@ -1517,7 +1517,7 @@ class CliHelpVersionTests(unittest.TestCase):
         result = run_lwt("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
         text = result.stdout.decode("utf-8")
-        for token in ("Usage:", "--check", "--profile", "--repl", "--schedule", "--version"):
+        for token in ("Usage:", "--check", "--profile", "--repl", "--schedule", "--version", "130 interrupted"):
             self.assertIn(token, text)
         self.assertEqual(result.stderr, b"")
 

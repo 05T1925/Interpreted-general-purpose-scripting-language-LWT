@@ -749,7 +749,8 @@ def _help_text() -> str:
         "  python -m lwt --version                    show the version\n"
         "\n"
         "Schedule policies: fifo (default) or random:SEED.\n"
-        "Exit codes: 0 success; 2 static check errors; 3 runtime error; 4 CLI/file error.\n"
+        "Exit codes: 0 success; 2 static check errors; 3 runtime error; 4 CLI/file error;\n"
+        "  130 interrupted (Ctrl+C). Output cut off by a closed pipe is runtime error 3.\n"
         "Language rules: docs/language-spec.md\n"
     )
 
