@@ -78,6 +78,9 @@ SCHEMA = "lwt-fuzz/1"
 EXIT_CODES = {0, 2, 3, 4}
 DIAGNOSTIC = re.compile(r"^(?:.+:\d+:\d+|lwt): [A-Za-z]+: .+$")
 SKIP_PARTS = {".git", "dist", "node_modules", "__pycache__", ".workbuddy"}
+# The fuzzer's own committed evidence (crash-*.lwt) must not feed back into the
+# corpus, otherwise committing a campaign changes the next campaign's cases.
+EVIDENCE_PREFIXES = ("reports/s59-fuzz/",)
 
 SNIPPETS = (
     "spawn", "join(", "receive(", "send(", "channel()", "yield()", "dict{", "}", "{", "(", ")", "[", "]",
@@ -98,11 +101,13 @@ def corpus(root: Path = ROOT) -> list[Path]:
         listed = subprocess.run(["git", "ls-files", "-z", "*.lwt"], cwd=root, capture_output=True,
                                 text=True, encoding="utf-8", check=True, timeout=60).stdout.split("\0")
         listed = [name for name in listed if name]
-        files = [root / name for name in listed if (root / name).is_file()]
+        files = [root / name for name in listed
+                 if (root / name).is_file() and not name.startswith(EVIDENCE_PREFIXES)]
     except (OSError, subprocess.SubprocessError):
         files = []
     if not files:
-        files = [p for p in root.rglob("*.lwt") if not SKIP_PARTS & set(p.relative_to(root).parts)]
+        files = [p for p in root.rglob("*.lwt") if not SKIP_PARTS & set(p.relative_to(root).parts)
+                 and not p.relative_to(root).as_posix().startswith(EVIDENCE_PREFIXES)]
     return sorted(files, key=lambda p: p.relative_to(root).as_posix())
 
 
@@ -389,14 +394,22 @@ def _workspace(work: Path, source: Path, made: dict[Path, Path]) -> Path:
     return folder / "__fuzz_case__.lwt"
 
 
+def plan_digest(plan: list[tuple[Path, str, str]], corpus_root: Path = ROOT) -> str:
+    """Identity of a case list: equal digests mean identical cases in order."""
+
+    digest = hashlib.sha256()
+    for source, op, text in plan:
+        digest.update(source.relative_to(corpus_root).as_posix().encode() + b"\0" + op.encode() + b"\0"
+                      + text.encode("utf-8") + b"\0")
+    return digest.hexdigest()
+
+
 def campaign(seed: int, cases: int, *, run: bool = True, timeout: float = 3.0,
              time_budget: float | None = None, out: Path | None = None, corpus_root: Path = ROOT,
              sweep: bool = False) -> dict:
     files = corpus(corpus_root)
     plan = (sweep_cases(files) if sweep else []) + mutants(files, seed, cases)
-    digest = hashlib.sha256()
-    for source, op, text in plan:
-        digest.update(source.relative_to(corpus_root).as_posix().encode() + b"\0" + op.encode() + b"\0" + text.encode("utf-8") + b"\0")
+    digest = plan_digest(plan, corpus_root)
     static_counts: Counter[str] = Counter()
     run_counts: Counter[str] = Counter()
     operators: Counter[str] = Counter()
@@ -452,7 +465,7 @@ def campaign(seed: int, cases: int, *, run: bool = True, timeout: float = 3.0,
         "executed_cases": executed,
         "corpus_files": len(files),
         "corpus": "this repository" if corpus_root.resolve() == ROOT else "--corpus-root (another checkout)",
-        "mutant_digest": digest.hexdigest(),
+        "mutant_digest": digest,
         "run_through_cli": run,
         "timeout_s": timeout,
         "python": sys.version.split()[0],

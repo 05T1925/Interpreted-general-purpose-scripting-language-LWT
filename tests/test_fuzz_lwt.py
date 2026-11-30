@@ -133,6 +133,10 @@ class CampaignTests(unittest.TestCase):
         current = json.loads((ROOT / "reports/s59-fuzz/current/summary.json").read_text(encoding="utf-8"))
         old = json.loads((ROOT / "reports/s59-fuzz/v0.3.0/summary.json").read_text(encoding="utf-8"))
         self.assertEqual(current["mutant_digest"], old["mutant_digest"], "same seed, same corpus, same mutants")
+        # The committed campaign is reproducible from the committed tree.
+        plan = fuzz_lwt.sweep_cases(fuzz_lwt.corpus()) + fuzz_lwt.mutants(fuzz_lwt.corpus(), current["seed"],
+                                                                            current["planned_cases"] - current["sweep_cases"])
+        self.assertEqual(fuzz_lwt.plan_digest(plan), current["mutant_digest"])
         self.assertEqual(current["crash_count"], 0)
         self.assertTrue(current["sweep"] and old["sweep"], "the committed contrast includes the full sweep")
         found = {crash["signature"] for crash in old["crashes"]}
