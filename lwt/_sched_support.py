@@ -19,6 +19,7 @@ import threading
 __all__ = (
     "DeadlockDetected",
     "ScheduleReplayMismatch",
+    "TaskInterrupted",
     "current_task_id",
     "set_current_task_id",
 )
@@ -30,6 +31,13 @@ class ScheduleReplayMismatch(Exception):
 
 class DeadlockDetected(Exception):
     """Internal signal that the scheduler found no runnable task."""
+
+
+class TaskInterrupted(BaseException):
+    """Internal signal that unwinds a task thread after the user interrupted
+    the program (S60). It derives from ``BaseException`` so neither an LWT
+    ``attempt`` nor a host ``except Exception`` can stop the unwinding; it is
+    raised only on task threads, never seen by the program or the CLI."""
 
 
 # Per-thread current task id. The runtime context is shared across task

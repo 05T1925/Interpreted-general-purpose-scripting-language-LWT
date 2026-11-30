@@ -25,6 +25,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 from typing import Any, Callable, Sequence
 
 from .errors import LwtError, SourceLocation
@@ -35,6 +36,7 @@ from .errors import LwtError, SourceLocation
 from ._sched_support import (
     DeadlockDetected,
     ScheduleReplayMismatch,
+    TaskInterrupted,
     current_task_id,
     set_current_task_id,
 )
@@ -260,6 +262,11 @@ class Scheduler:
         # scheduler handed it the token: the program hung without a deadlock
         # diagnostic. ``max_workers`` is kept for API compatibility only.
         self._threads: list[threading.Thread] = []
+        # S60: set when the user interrupts the program (Ctrl+C in the main
+        # thread). Task threads unwind at their next scheduling point instead
+        # of continuing, and close() stops waiting for a task that never
+        # reaches one.
+        self.interrupted = False
         self._io_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="lwt-io")
         # The main task starts owning the token; its event is set.
         self.tasks[0].token.set()
@@ -395,6 +402,8 @@ class Scheduler:
         Returns the value injected by the task that wakes us.
         """
 
+        if self.interrupted:
+            raise TaskInterrupted()
         with self.cond:
             state = self.tasks[current]
             if location is not None:
@@ -556,6 +565,22 @@ class Scheduler:
                 state.token.set()
             self.cond.notify_all()
 
+    def interrupt(self) -> None:
+        """The user interrupted the program (S60): stop scheduling for good.
+
+        Called from the main thread while ``KeyboardInterrupt`` propagates.
+        Every waiting task thread is woken and unwinds with
+        ``TaskInterrupted`` instead of resuming the program; a task that is
+        running unwinds at its next scheduling point or ``emit``.
+        """
+
+        with self.cond:
+            self.interrupted = True
+            self.shutdown = True
+            for state in self.tasks.values():
+                state.token.set()
+            self.cond.notify_all()
+
     def fail_replay(self, error: ScheduleReplayMismatch) -> None:
         """A replay mismatch is fatal: wake every waiter so no thread hangs."""
 
@@ -571,11 +596,21 @@ class Scheduler:
 
         ``stop()`` has already set every token and ``shutdown``, so a thread
         still waiting for the token returns within one 0.25 s poll.
+
+        After an interrupt (S60) the wait is bounded: a task busy in a loop
+        without a scheduling point would never return, and before S60 this
+        join hung the process after Ctrl+C. Such a thread is a daemon and ends
+        with the process; it can no longer write output (``emit`` checks
+        ``interrupted``).
         """
 
+        deadline = time.monotonic() + 0.5 if self.interrupted else None
         for thread in self._threads:
-            thread.join()
-        self._io_pool.shutdown(wait=True, cancel_futures=True)
+            if deadline is None:
+                thread.join()
+            else:
+                thread.join(timeout=max(0.0, deadline - time.monotonic()))
+        self._io_pool.shutdown(wait=not self.interrupted, cancel_futures=True)
 
 
 def state_result_wait(
@@ -587,9 +622,13 @@ def state_result_wait(
     while True:
         if state.token.wait(timeout=0.25):
             state.token.clear()
+            if scheduler.interrupted:
+                raise TaskInterrupted()
             if scheduler.replay_error is not None:
                 raise scheduler.replay_error
             return state.injected
+        if scheduler.interrupted:
+            raise TaskInterrupted()
         if scheduler.shutdown:
             if scheduler.replay_error is not None:
                 raise scheduler.replay_error

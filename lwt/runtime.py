@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, NoReturn, Sequence, TextIO
 from ._sched_support import (
     DeadlockDetected,
     ScheduleReplayMismatch,
+    TaskInterrupted,
     current_task_id,
     set_current_task_id,
 )
@@ -334,6 +335,8 @@ def _task_runner(
         raise
     except KeyboardInterrupt:
         raise
+    except TaskInterrupted:
+        pass  # S60: unwinding after Ctrl+C; the program is over, nothing to record
     except RecursionError:
         state.error = LwtError(
             "RuntimeError", "host recursion limit reached", 3, call_location
@@ -348,7 +351,7 @@ def _task_runner(
         # must not mask the original error nor leave a thread spinning.
         try:
             scheduler.switch(task_id, release="done", location=call_location)
-        except (DeadlockDetected, ScheduleReplayMismatch):
+        except (DeadlockDetected, ScheduleReplayMismatch, TaskInterrupted):
             pass
         set_current_task_id(0)
 
@@ -567,6 +570,14 @@ def execute(
             ) from None
         except ScheduleReplayMismatch as mismatch:
             raise LwtError("CliError", str(mismatch), 4) from None
+        except KeyboardInterrupt:
+            # S60: the user pressed Ctrl+C. The interrupt is not swallowed
+            # (spec 11, I6) -- the CLI turns it into one line and exit 130 --
+            # but every task must stop first, or close() below would wait for
+            # a task that never reaches a scheduling point.
+            if scheduler is not None:
+                scheduler.interrupt()
+            raise
         finally:
             if scheduler is not None:
                 scheduler.stop()
@@ -947,8 +958,17 @@ def _execute_statement(
             rendered = _display_value(value)
         except RecursionError:
             _runtime_error("host recursion limit reached while displaying value", statement.location)
+        scheduler = runtime.scheduler
+        if scheduler is not None and scheduler.interrupted:
+            raise TaskInterrupted()  # S60: no task output after Ctrl+C
         # Render fully before writing so a failed formatter cannot emit a partial line.
-        runtime.output_stream.write(rendered + "\n")
+        try:
+            runtime.output_stream.write(rendered + "\n")
+        except (OSError, ValueError):
+            # S60: the reader went away (`| head -1`) or the stream is closed.
+            # Before S60 this leaked an OSError traceback (main task) or
+            # became "internal task failure" (spawned task).
+            _runtime_error("could not write standard output", statement.location)
         return
 
     if type(statement) is ExpressionStatement:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import io
 import os
 import sys
@@ -166,9 +167,31 @@ class _TeeTextIO(io.TextIOBase):
         return False
 
 
+class _ClosedOutput(io.TextIOBase):
+    """Standard output the parent process closed (``1>&-``), where Python
+    sets ``sys.stdout`` to None (S60). Writing fails like a pipe whose reader
+    went away, so ``emit`` reports ``could not write standard output``."""
+
+    def write(self, text: str) -> int:  # type: ignore[override]
+        raise OSError(errno.EBADF, "standard output is closed")
+
+    def reconfigure(self, **_: object) -> None:
+        return None
+
+
 def _configure_standard_streams() -> None:
     """Make the CLI's encoding and newline contract independent of Windows defaults."""
 
+    # S60: a standard stream the parent closed is None in Python, and every
+    # program -- even one that never reads input -- used to stop with an
+    # AttributeError traceback. A closed input reads as end of input; a
+    # closed error stream loses diagnostics but not exit codes.
+    if sys.stdin is None:
+        sys.stdin = io.TextIOWrapper(io.BytesIO(b""), encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = _ClosedOutput()
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 - lives as long as the process
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(
             encoding="utf-8", errors="backslashreplace", newline="\n"
@@ -509,62 +532,69 @@ def _run_repl(input_stream: BinaryIO, output_stream: TextIO) -> int:
 
     prompt("LWT 0.2 REPL — .help for commands, .exit to quit\n")
     while True:
-        prompt("..." if buffer else ">>> ")
-        raw = sys.stdin.readline()
-        if raw == "":
-            # End of input: if a partial snippet is pending, do not execute it
-            # silently; report it and exit deterministically with 0.
-            if buffer:
-                sys.stderr.write("\n")
-            return 0
-        line = raw.rstrip("\r\n")
-        stripped = line.strip()
-
-        if not buffer and stripped in _REPL_META:
-            if stripped in {".exit", ".quit"}:
-                return 0
-            if stripped == ".help":
-                sys.stderr.write(_REPL_HELP)
-                continue
-            if stripped == ".reset":
-                session.reset()
-                prompt("session reset\n")
-                continue
-            if stripped == ".vars":
-                bindings = session.visible_bindings()
-                if not bindings:
-                    prompt("(no bindings)\n")
-                else:
-                    for name, value in bindings:
-                        try:
-                            rendered = _display_repl_value(value)
-                        except RecursionError:
-                            rendered = "<unrepresentable>"
-                        prompt(f"{name} = {rendered}\n")
-                continue
-
-        # Comment-only or blank lines inside a packet are kept so line numbers
-        # and multi-line constructs stay faithful; a blank line at top level is
-        # a no-op.
-        if not buffer and (stripped == "" or stripped.startswith("#")):
-            continue
-
-        buffer.append(line)
-        source = "\n".join(buffer) + "\n"
-        incomplete, error = _is_incomplete(source)
-        if incomplete:
-            continue
-        buffer = []
-        if error is not None:
-            sys.stderr.write(format_diagnostic(error, "<repl>") + "\n")
-            continue
-
         try:
-            session.submit(parse(scan(source, "<repl>")))
-        except LwtError as runtime_error:
-            sys.stderr.write(format_diagnostic(runtime_error, "<repl>") + "\n")
-        except RecursionError:
-            sys.stderr.write("lwt: RuntimeError: host recursion limit reached\n")
+            prompt("..." if buffer else ">>> ")
+            raw = sys.stdin.readline()
+            if raw == "":
+                # End of input: if a partial snippet is pending, do not execute it
+                # silently; report it and exit deterministically with 0.
+                if buffer:
+                    sys.stderr.write("\n")
+                return 0
+            line = raw.rstrip("\r\n")
+            stripped = line.strip()
+
+            if not buffer and stripped in _REPL_META:
+                if stripped in {".exit", ".quit"}:
+                    return 0
+                if stripped == ".help":
+                    sys.stderr.write(_REPL_HELP)
+                    continue
+                if stripped == ".reset":
+                    session.reset()
+                    prompt("session reset\n")
+                    continue
+                if stripped == ".vars":
+                    bindings = session.visible_bindings()
+                    if not bindings:
+                        prompt("(no bindings)\n")
+                    else:
+                        for name, value in bindings:
+                            try:
+                                rendered = _display_repl_value(value)
+                            except RecursionError:
+                                rendered = "<unrepresentable>"
+                            prompt(f"{name} = {rendered}\n")
+                    continue
+
+            # Comment-only or blank lines inside a packet are kept so line numbers
+            # and multi-line constructs stay faithful; a blank line at top level is
+            # a no-op.
+            if not buffer and (stripped == "" or stripped.startswith("#")):
+                continue
+
+            buffer.append(line)
+            source = "\n".join(buffer) + "\n"
+            incomplete, error = _is_incomplete(source)
+            if incomplete:
+                continue
+            buffer = []
+            if error is not None:
+                sys.stderr.write(format_diagnostic(error, "<repl>") + "\n")
+                continue
+
+            try:
+                session.submit(parse(scan(source, "<repl>")))
+            except LwtError as runtime_error:
+                sys.stderr.write(format_diagnostic(runtime_error, "<repl>") + "\n")
+            except RecursionError:
+                sys.stderr.write("lwt: RuntimeError: host recursion limit reached\n")
+        except KeyboardInterrupt:
+            # S60: Ctrl+C drops the statement being typed or run and keeps
+            # the session, like Python's REPL; .exit or end of input quits.
+            buffer = []
+            sys.stderr.write("\n(interrupted)\n")
+            continue
 
 
 def _display_repl_value(value: object) -> str:
@@ -722,6 +752,69 @@ def _help_text() -> str:
         "Exit codes: 0 success; 2 static check errors; 3 runtime error; 4 CLI/file error.\n"
         "Language rules: docs/language-spec.md\n"
     )
+
+
+def _settle_stdout() -> bool:
+    """Flush standard output; return False if it could not be written.
+
+    After a failure the descriptor is pointed at the null device so that the
+    interpreter's own flush at exit cannot print "Exception ignored ...". This
+    is the recipe of the Python documentation for a reader that went away
+    (``signal`` module, note on SIGPIPE).
+    """
+
+    try:
+        sys.stdout.flush()
+        return True
+    except (OSError, ValueError):
+        pass
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
+    except (OSError, ValueError, AttributeError):
+        pass
+    return False
+
+
+def console_main(argv: Sequence[str] | None = None) -> int:
+    """Entry point of ``python -m lwt`` (S60).
+
+    ``main`` reports every LWT error itself. Two host conditions remained,
+    and both ended with a Python traceback: Ctrl+C now becomes the line
+    ``lwt: interrupted`` and exit code 130 (the shell convention 128 + SIGINT,
+    outside the language's own codes 0/2/3/4); a standard output that cannot
+    be written at the final flush becomes ``lwt: RuntimeError: could not write
+    standard output`` and exit 3, like the same failure during ``emit``.
+    """
+
+    try:
+        code = main(argv)
+    except (OSError, ValueError):
+        # A CLI-level write (a --check result, --help) to an output that was
+        # closed before the program started; every other OSError is a defect.
+        if not isinstance(sys.stdout, _ClosedOutput):
+            raise
+        try:
+            sys.stderr.write("lwt: RuntimeError: could not write standard output\n")
+        except (OSError, ValueError):
+            pass
+        return 3
+    except KeyboardInterrupt:
+        _settle_stdout()
+        try:
+            sys.stderr.write("lwt: interrupted\n")
+            sys.stderr.flush()
+        except (OSError, ValueError):
+            pass
+        return 130
+    if not _settle_stdout() and code == 0:
+        try:
+            sys.stderr.write("lwt: RuntimeError: could not write standard output\n")
+        except (OSError, ValueError):
+            pass
+        return 3
+    return code
 
 
 def main(argv: Sequence[str] | None = None) -> int:
