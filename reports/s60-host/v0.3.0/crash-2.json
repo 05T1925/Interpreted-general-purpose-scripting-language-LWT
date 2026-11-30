@@ -1,0 +1,10 @@
+{
+  "case": "host:interrupt",
+  "signature": "host-interrupt:hang",
+  "detail": "still running 10.0 s after the interrupt",
+  "source": "(generated)",
+  "operator": "host:busy-task",
+  "lines": 10,
+  "minimised_lines": 10,
+  "minimised": false
+}

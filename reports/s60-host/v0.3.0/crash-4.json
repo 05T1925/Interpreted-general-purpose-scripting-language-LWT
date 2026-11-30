@@ -1,0 +1,10 @@
+{
+  "case": "host:closed",
+  "signature": "host-closed:hang",
+  "detail": "still running 10.0 s after its reader went away",
+  "source": "(generated)",
+  "operator": "pathological:parens:300",
+  "lines": 2,
+  "minimised_lines": 2,
+  "minimised": false
+}

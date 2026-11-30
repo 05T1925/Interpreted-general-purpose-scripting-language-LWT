@@ -1,0 +1,10 @@
+{
+  "case": "host:closed",
+  "signature": "host-closed:traceback",
+  "detail": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 961, in _execute_statement\n    _execute_statement(child, nested, runtime)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 951, in _execute_statement\n    runtime.output_stream.write(rendered + \"\\n\")\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\nOSError: [Errno 22] Invalid argument\n",
+  "source": "(generated)",
+  "operator": "host:many-lines",
+  "lines": 6,
+  "minimised_lines": 6,
+  "minimised": false
+}

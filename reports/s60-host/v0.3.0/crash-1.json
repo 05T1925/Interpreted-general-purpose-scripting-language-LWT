@@ -1,0 +1,10 @@
+{
+  "case": "host:interrupt",
+  "signature": "host-interrupt:traceback",
+  "detail": "ine 955, in _execute_statement\n    _evaluate(statement.expression, environment, runtime)\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 1146, in _evaluate\n    binding = environment.resolve(identifier.name)\n  File \"<interpreter>\\lwt\\runtime.py\", line 244, in resolve\n    def resolve(self, name: str) -> Environment | None:\n    \nKeyboardInterrupt\n",
+  "source": "(generated)",
+  "operator": "host:busy-loop",
+  "lines": 5,
+  "minimised_lines": 5,
+  "minimised": false
+}

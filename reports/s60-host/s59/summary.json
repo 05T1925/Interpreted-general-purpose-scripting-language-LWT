@@ -1,0 +1,67 @@
+{
+  "schema": "lwt-fuzz/1",
+  "tool": "python tools/fuzz_lwt.py",
+  "seed": 1,
+  "sweep": false,
+  "sweep_cases": 0,
+  "planned_cases": 0,
+  "executed_cases": 0,
+  "corpus_files": 558,
+  "corpus": "--corpus-root (another checkout)",
+  "mutant_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "run_through_cli": true,
+  "timeout_s": 10.0,
+  "python": "3.13.7",
+  "operators": {},
+  "static_outcomes": {},
+  "cli_outcomes": {},
+  "host": true,
+  "host_programs": 27,
+  "host_runs": 51,
+  "host_interrupt_after_s": 0.8,
+  "host_outcomes": {
+    "closed CRASH:traceback": 17,
+    "closed exit:2": 3,
+    "closed exit:3": 4,
+    "interrupt CRASH:hang": 2,
+    "interrupt CRASH:traceback": 1,
+    "interrupt exit:0": 18,
+    "interrupt exit:2": 3,
+    "interrupt exit:3": 3
+  },
+  "crash_count": 3,
+  "crashes": [
+    {
+      "case": "host:interrupt",
+      "signature": "host-interrupt:traceback",
+      "detail": "ute_statement(statement.body, environment, runtime)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 961, in _execute_statement\n    _execute_statement(child, nested, runtime)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 803, in _execute_statement\n    def _execute_statement(\n    \nKeyboardInterrupt\n",
+      "source": "(generated)",
+      "operator": "host:busy-loop",
+      "lines": 5,
+      "minimised_lines": 5,
+      "minimised": false
+    },
+    {
+      "case": "host:interrupt",
+      "signature": "host-interrupt:hang",
+      "detail": "still running 10.0 s after the interrupt",
+      "source": "(generated)",
+      "operator": "host:busy-task",
+      "lines": 10,
+      "minimised_lines": 10,
+      "minimised": false
+    },
+    {
+      "case": "host:closed",
+      "signature": "host-closed:traceback",
+      "detail": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 961, in _execute_statement\n    _execute_statement(child, nested, runtime)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 951, in _execute_statement\n    runtime.output_stream.write(rendered + \"\\n\")\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\nOSError: [Errno 22] Invalid argument\n",
+      "source": "(generated)",
+      "operator": "host:many-lines",
+      "lines": 6,
+      "minimised_lines": 6,
+      "minimised": false
+    }
+  ],
+  "elapsed_s": 35.2,
+  "oracle": "no non-LwtError escape in scan/parse/modules/check/LSP; CLI exit in {0,2,3,4}, no traceback, non-zero exit ends with one diagnostic line; a mutant's timeout is counted, a generated pathological program's timeout is a hang; host stage: interrupted (simulated Ctrl+C) and closed-output runs must end without a traceback or 'Exception ignored', with exit 130 and 'lwt: interrupted' or a code in {0,2,3,4} ending in one diagnostic line"
+}

@@ -82,6 +82,14 @@ SKIP_PARTS = {".git", "dist", "node_modules", "__pycache__", ".workbuddy"}
 # corpus, otherwise committing a campaign changes the next campaign's cases.
 EVIDENCE_PREFIXES = ("reports/s59-fuzz/",)
 
+
+def _is_evidence(relative: str) -> bool:
+    """Committed fuzz output: the S59 folder, and any ``reports/**/crash-*``
+    file a later campaign writes (S60), so new evidence folders need no edit."""
+
+    return relative.startswith(EVIDENCE_PREFIXES) or (
+        relative.startswith("reports/") and relative.rsplit("/", 1)[-1].startswith("crash-"))
+
 SNIPPETS = (
     "spawn", "join(", "receive(", "send(", "channel()", "yield()", "dict{", "}", "{", "(", ")", "[", "]",
     ";", ",", ".", "=", "==", "-", "not", "and", "or", "attempt", "recover (e)", "finally", "throw",
@@ -102,12 +110,12 @@ def corpus(root: Path = ROOT) -> list[Path]:
                                 text=True, encoding="utf-8", check=True, timeout=60).stdout.split("\0")
         listed = [name for name in listed if name]
         files = [root / name for name in listed
-                 if (root / name).is_file() and not name.startswith(EVIDENCE_PREFIXES)]
+                 if (root / name).is_file() and not _is_evidence(name)]
     except (OSError, subprocess.SubprocessError):
         files = []
     if not files:
         files = [p for p in root.rglob("*.lwt") if not SKIP_PARTS & set(p.relative_to(root).parts)
-                 and not p.relative_to(root).as_posix().startswith(EVIDENCE_PREFIXES)]
+                 and not _is_evidence(p.relative_to(root).as_posix())]
     return sorted(files, key=lambda p: p.relative_to(root).as_posix())
 
 
@@ -331,6 +339,104 @@ def run_cli(path: Path, timeout: float, *, must_terminate: bool = False) -> tupl
     return f"exit:{result.returncode}", None, ""
 
 
+# ---------------------------------------------------------------------------
+# Host conditions (S60): what the environment does to a running program.
+# ---------------------------------------------------------------------------
+INTERRUPT_EXIT = 130
+# Programs that are still running when the interrupt arrives, and programs
+# that write enough output to fill a pipe buffer. Together with the generated
+# pathological programs below they exercise every way a run can be stopped.
+HOST_PROGRAMS = {
+    "busy-loop": "let i = 0;\nwhile (true) {\n    i = i + 1;\n}\n",
+    "busy-task": ("fn spin() {\n    let i = 0;\n    while (true) {\n        i = i + 1;\n    }\n    return i;\n}\n"
+                  "let t = spawn spin();\nemit join(t);\n"),
+    "yielding-tasks": ("fn spin() {\n    let i = 0;\n    while (true) {\n        i = i + 1;\n        yield();\n    }\n"
+                       "    return i;\n}\nlet ts = [];\nlet k = 0;\nwhile (k < 20) {\n    push(ts, spawn spin());\n"
+                       "    k = k + 1;\n}\neach (t in ts) {\n    join(t);\n}\n"),
+    "many-lines": "let i = 0;\nwhile (i < 100000) {\n    emit i;\n    i = i + 1;\n}\n",
+    "many-lines-task": ("fn lines(n) {\n    let i = 0;\n    while (i < n) {\n        emit i;\n        i = i + 1;\n    }\n"
+                        "    return 0;\n}\nlet t = spawn lines(100000);\nemit join(t);\n"),
+}
+# These three never end by themselves (nor write anything): only the
+# interrupt condition applies to them, a closed output cannot stop them.
+NEVER_ENDS = ("busy-loop", "busy-task", "yielding-tasks")
+HOST_DEPTHS = (10, 300)
+# Runs ``python -m lwt`` of the interpreter under test after arranging a
+# simulated Ctrl+C (``_thread.interrupt_main`` runs the real SIGINT handling).
+# The daemon timer is cancelled when the program ends by itself, so it cannot
+# fire into interpreter shutdown.
+INTERRUPT_WRAPPER = (
+    "import runpy, sys, threading, _thread\n"
+    "sys.path.insert(0, sys.argv[1])\n"
+    "timer = threading.Timer(float(sys.argv[2]), _thread.interrupt_main)\n"
+    "timer.daemon = True\n"
+    "timer.start()\n"
+    "sys.argv = ['lwt'] + sys.argv[3:]\n"
+    "try:\n"
+    "    runpy.run_module('lwt', run_name='__main__', alter_sys=True)\n"
+    "finally:\n"
+    "    timer.cancel()\n"
+)
+
+
+def host_programs() -> list[tuple[str, str, tuple[str, ...]]]:
+    """The fixed host-condition program list: (label, source, conditions)."""
+
+    both = ("interrupt", "closed")
+    programs = [(f"host:{name}", text, ("interrupt",) if name in NEVER_ENDS else both)
+                for name, text in HOST_PROGRAMS.items()]
+    programs += [(*generate(kind, depth), both) for kind in KINDS for depth in HOST_DEPTHS]
+    return programs
+
+
+def _judge_host(condition: str, code: int, stderr: str) -> tuple[str, str | None, str]:
+    stderr = _scrub(stderr)
+    last = stderr.rstrip("\n").split("\n")[-1] if stderr.strip() else ""
+    prefix = f"host-{condition}"
+    if "Traceback (most recent call last)" in stderr or "Exception ignored" in stderr:
+        return "CRASH:traceback", f"{prefix}:traceback", stderr[-400:]
+    allowed = EXIT_CODES | ({INTERRUPT_EXIT} if condition == "interrupt" else set())
+    if code not in allowed:
+        return f"CRASH:exit{code}", f"{prefix}:exit{code}", stderr[-400:]
+    if code == INTERRUPT_EXIT and last != "lwt: interrupted":
+        return "CRASH:no-diagnostic", f"{prefix}:no-diagnostic", stderr[-400:]
+    if code not in (0, INTERRUPT_EXIT) and not DIAGNOSTIC.match(last):
+        return "CRASH:no-diagnostic", f"{prefix}:no-diagnostic", stderr[-400:]
+    return f"exit:{code}", None, ""
+
+
+def run_interrupted(path: Path, timeout: float, after: float) -> tuple[str, str | None, str]:
+    """Simulated Ctrl+C ``after`` seconds into the run; the run must then end."""
+
+    try:
+        result = subprocess.run([sys.executable, "-c", INTERRUPT_WRAPPER, str(ROOT), str(after), str(path),
+                                 "--", "a", "b"], cwd=path.parent, input=b"", capture_output=True,
+                                timeout=after + timeout, check=False, env=_child_env())
+    except subprocess.TimeoutExpired:
+        return "CRASH:hang", "host-interrupt:hang", f"still running {timeout} s after the interrupt"
+    return _judge_host("interrupt", result.returncode, result.stderr.decode("utf-8", "replace"))
+
+
+def run_closed_output(path: Path, timeout: float) -> tuple[str, str | None, str]:
+    """Standard output is closed by the reader before the program writes."""
+
+    process = subprocess.Popen([sys.executable, "-m", "lwt", str(path), "--", "a", "b"], cwd=path.parent,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               env=_child_env())
+    process.stdout.close()
+    process.stdout = None  # communicate() now drains stderr only
+    try:
+        # Drain stderr while waiting: a child writing a long diagnostic (a
+        # traceback of a few hundred KB) would otherwise block on a full pipe
+        # and look like a hang. The first S60 draft waited before reading.
+        _, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.communicate()
+        return "CRASH:hang", "host-closed:hang", f"still running {timeout} s after its reader went away"
+    return _judge_host("closed", process.returncode, stderr.decode("utf-8", "replace"))
+
+
 def _child_env() -> dict[str, str]:
     import os
 
@@ -340,10 +446,14 @@ def _child_env() -> dict[str, str]:
     return env
 
 
-def check_case(path: Path, text: str, *, run: bool, timeout: float, must_terminate: bool = False) -> Outcome:
+def _write_case(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
     if text.startswith(MODULE_SPAWN_MARK):
         (path.parent / "__fuzz_module__.lwt").write_text(FUZZ_MODULE, encoding="utf-8", newline="\n")
+
+
+def check_case(path: Path, text: str, *, run: bool, timeout: float, must_terminate: bool = False) -> Outcome:
+    _write_case(path, text)
     static, crashes = static_stages(path, text)
     if not run:
         return Outcome(static, "skipped", crashes)
@@ -406,12 +516,13 @@ def plan_digest(plan: list[tuple[Path, str, str]], corpus_root: Path = ROOT) -> 
 
 def campaign(seed: int, cases: int, *, run: bool = True, timeout: float = 3.0,
              time_budget: float | None = None, out: Path | None = None, corpus_root: Path = ROOT,
-             sweep: bool = False) -> dict:
+             sweep: bool = False, host: bool = False, interrupt_after: float = 0.8) -> dict:
     files = corpus(corpus_root)
     plan = (sweep_cases(files) if sweep else []) + mutants(files, seed, cases)
     digest = plan_digest(plan, corpus_root)
     static_counts: Counter[str] = Counter()
     run_counts: Counter[str] = Counter()
+    host_counts: Counter[str] = Counter()
     operators: Counter[str] = Counter()
     crashes: list[dict] = []
     seen: set[str] = set()
@@ -452,6 +563,31 @@ def campaign(seed: int, cases: int, *, run: bool = True, timeout: float = 3.0,
                     (out / f"{stem}.original.lwt").write_text(text, encoding="utf-8", newline="\n")
                     (out / f"{stem}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n",
                                                       encoding="utf-8", newline="\n")
+        if host:
+            # S60: a deterministic stage, not subject to --time-budget. Each
+            # program runs twice: interrupted, and with its output closed.
+            folder = work / "host"
+            folder.mkdir()
+            path = folder / "__fuzz_case__.lwt"
+            for label, text, conditions in host_programs():
+                _write_case(path, text)
+                for condition in conditions:
+                    status, signature, detail = (run_interrupted(path, timeout, interrupt_after)
+                                                 if condition == "interrupt" else run_closed_output(path, timeout))
+                    host_counts[f"{condition} {status}"] += 1
+                    if signature is None or signature in seen:
+                        continue
+                    seen.add(signature)
+                    record = {"case": f"host:{condition}", "signature": signature, "detail": _scrub(detail),
+                              "source": "(generated)", "operator": label, "lines": len(text.split("\n")),
+                              "minimised_lines": len(text.split("\n")), "minimised": False}
+                    crashes.append(record)
+                    if out is not None:
+                        out.mkdir(parents=True, exist_ok=True)
+                        stem = f"crash-{len(crashes)}"
+                        (out / f"{stem}.lwt").write_text(text, encoding="utf-8", newline="\n")
+                        (out / f"{stem}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n",
+                                                          encoding="utf-8", newline="\n")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     elapsed = time.perf_counter() - started
@@ -472,12 +608,20 @@ def campaign(seed: int, cases: int, *, run: bool = True, timeout: float = 3.0,
         "operators": dict(sorted(operators.items())),
         "static_outcomes": dict(sorted(static_counts.items())),
         "cli_outcomes": dict(sorted(run_counts.items())),
+        "host": host,
+        "host_programs": len(host_programs()) if host else 0,
+        "host_runs": sum(len(item[2]) for item in host_programs()) if host else 0,
+        "host_interrupt_after_s": interrupt_after if host else None,
+        "host_outcomes": dict(sorted(host_counts.items())),
         "crash_count": len(crashes),
         "crashes": crashes,
         "elapsed_s": round(elapsed, 1),
         "oracle": "no non-LwtError escape in scan/parse/modules/check/LSP; CLI exit in {0,2,3,4}, "
                   "no traceback, non-zero exit ends with one diagnostic line; a mutant's timeout is counted, "
-                  "a generated pathological program's timeout is a hang",
+                  "a generated pathological program's timeout is a hang"
+                  + ("; host stage: interrupted (simulated Ctrl+C) and closed-output runs must end without a "
+                     "traceback or 'Exception ignored', with exit 130 and 'lwt: interrupted' or a code in "
+                     "{0,2,3,4} ending in one diagnostic line" if host else ""),
     }
     if out is not None:
         out.mkdir(parents=True, exist_ok=True)
@@ -504,6 +648,11 @@ def _markdown(summary: dict) -> str:
         "| 变异方式 | " + "，".join(f"{k} {v}" for k, v in summary["operators"].items()) + " |",
         "| 进程内阶段 | " + "，".join(f"{k} {v}" for k, v in summary["static_outcomes"].items()) + " |",
         "| 公开 CLI | " + "，".join(f"{k} {v}" for k, v in summary["cli_outcomes"].items()) + " |",
+    ]
+    if summary.get("host"):
+        lines.append(f"| 宿主条件（{summary['host_programs']} 个程序、{summary['host_runs']} 次运行：中断/关闭输出） | "
+                     + "，".join(f"{k} {v}" for k, v in summary["host_outcomes"].items()) + " |")
+    lines += [
         "",
         f"**崩溃：{summary['crash_count']}**",
     ]
@@ -524,14 +673,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=3.0, help="per-case CLI timeout in seconds")
     parser.add_argument("--no-run", action="store_true", help="in-process stages only, no CLI execution")
     parser.add_argument("--sweep", action="store_true", help="first run every pathological kind at every depth")
+    parser.add_argument("--host", action="store_true",
+                        help="also run fixed programs under a simulated Ctrl+C and with standard output closed")
     parser.add_argument("--out", help="folder for summary.json/.md and crash-* files")
     parser.add_argument("--corpus-root", help="take the .lwt corpus from this checkout (default: this one)")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return 0 if exc.code == 0 else 2
-    if args.cases < 1 or args.timeout <= 0 or (args.time_budget is not None and args.time_budget <= 0):
-        print("fuzz_lwt: --cases, --timeout and --time-budget must be positive", file=sys.stderr)
+    no_cases = args.cases == 0 and not (args.sweep or args.host)  # 0 random cases only next to a fixed stage
+    if args.cases < 0 or no_cases or args.timeout <= 0 or (args.time_budget is not None and args.time_budget <= 0):
+        print("fuzz_lwt: --cases must be positive (0 only with --sweep or --host); "
+              "--timeout and --time-budget must be positive", file=sys.stderr)
         return 2
     out = Path(args.out) if args.out else None
     corpus_root = Path(args.corpus_root).resolve() if args.corpus_root else ROOT
@@ -539,7 +692,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"fuzz_lwt: no .lwt files under {args.corpus_root}", file=sys.stderr)
         return 2
     summary = campaign(args.seed, args.cases, run=not args.no_run, timeout=args.timeout,
-                       time_budget=args.time_budget, out=out, corpus_root=corpus_root, sweep=args.sweep)
+                       time_budget=args.time_budget, out=out, corpus_root=corpus_root, sweep=args.sweep,
+                       host=args.host)
     print(f"fuzz: seed={summary['seed']} cases={summary['executed_cases']}/{summary['planned_cases']} "
           f"crashes={summary['crash_count']} timeouts={summary['cli_outcomes'].get('timeout', 0)} "
           f"elapsed={summary['elapsed_s']}s digest={summary['mutant_digest'][:16]}")

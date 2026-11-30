@@ -1,0 +1,10 @@
+{
+  "case": "host:interrupt",
+  "signature": "host-interrupt:traceback",
+  "detail": "ute_statement(statement.body, environment, runtime)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 961, in _execute_statement\n    _execute_statement(child, nested, runtime)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<interpreter>\\lwt\\runtime.py\", line 803, in _execute_statement\n    def _execute_statement(\n    \nKeyboardInterrupt\n",
+  "source": "(generated)",
+  "operator": "host:busy-loop",
+  "lines": 5,
+  "minimised_lines": 5,
+  "minimised": false
+}

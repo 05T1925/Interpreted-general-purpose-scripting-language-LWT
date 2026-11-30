@@ -157,5 +157,75 @@ class CampaignTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
 
+class HostStageTests(unittest.TestCase):
+    """S60: --host runs fixed programs interrupted and with output closed."""
+
+    def test_program_list(self) -> None:
+        programs = fuzz_lwt.host_programs()
+        self.assertEqual(len(programs), len(fuzz_lwt.HOST_PROGRAMS) + len(fuzz_lwt.KINDS) * len(fuzz_lwt.HOST_DEPTHS))
+        for label, _, conditions in programs:
+            never_ends = label.split(":", 1)[1] in fuzz_lwt.NEVER_ENDS
+            self.assertEqual(conditions, ("interrupt",) if never_ends else ("interrupt", "closed"), label)
+
+    def test_judge(self) -> None:
+        judge = fuzz_lwt._judge_host
+        self.assertIsNone(judge("interrupt", 130, "lwt: interrupted\n")[1])
+        self.assertIsNone(judge("closed", 3, "p.lwt:3:5: RuntimeError: could not write standard output\n")[1])
+        self.assertIsNone(judge("interrupt", 0, "")[1], "a program may end before the interrupt")
+        self.assertEqual(judge("interrupt", 130, "something else\n")[1], "host-interrupt:no-diagnostic")
+        self.assertEqual(judge("closed", 130, "lwt: interrupted\n")[1], "host-closed:exit130")
+        self.assertEqual(judge("interrupt", 3221225786, "KeyboardInterrupt\n")[1], "host-interrupt:exit3221225786")
+        self.assertEqual(judge("closed", 0, "Exception ignored on flushing sys.stdout:\nOSError\n")[1],
+                         "host-closed:traceback")
+        self.assertEqual(judge("closed", 1, "Traceback (most recent call last):\nOSError\n")[1],
+                         "host-closed:traceback")
+
+    def test_a_long_stderr_is_not_mistaken_for_a_hang(self) -> None:
+        # The first S60 draft waited for the child before reading stderr; a
+        # child writing a few hundred KB blocked on the full pipe forever.
+        real = subprocess.Popen
+        child = "import sys; sys.stderr.write('x' * 300000 + '\\np.lwt:1:1: SyntaxError: deep\\n'); sys.exit(2)"
+
+        def popen(args, **kwargs):  # noqa: ANN001, ANN003 - mirrors Popen
+            return real([sys.executable, "-c", child], **kwargs)
+
+        with tempfile.TemporaryDirectory(prefix="lwt-host-") as folder, \
+                mock.patch.object(fuzz_lwt.subprocess, "Popen", side_effect=popen):
+            status, signature, _ = fuzz_lwt.run_closed_output(Path(folder) / "x.lwt", timeout=20)
+        self.assertEqual((status, signature), ("exit:2", None))
+
+    def test_host_stage_on_this_tree_is_clean(self) -> None:
+        summary = fuzz_lwt.campaign(1, 0, host=True, timeout=10)
+        self.assertEqual(summary["host_runs"], 51)
+        self.assertEqual(summary["crash_count"], 0, summary["crashes"])
+        self.assertEqual(summary["host_outcomes"].get("interrupt exit:130"), len(fuzz_lwt.NEVER_ENDS))
+
+    def test_committed_evidence(self) -> None:
+        base = ROOT / "reports" / "s60-host"
+        current = json.loads((base / "current" / "summary.json").read_text(encoding="utf-8"))
+        s59 = json.loads((base / "s59" / "summary.json").read_text(encoding="utf-8"))
+        old = json.loads((base / "v0.3.0" / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(current["crash_count"], 0)
+        expected = {"host-interrupt:traceback", "host-interrupt:hang", "host-closed:traceback"}
+        self.assertEqual({crash["signature"] for crash in s59["crashes"]}, expected,
+                         "the S59 fuzzer could not see these: it never interrupted or closed anything")
+        self.assertLessEqual(expected, {crash["signature"] for crash in old["crashes"]})
+        self.assertIn("host-closed:hang", (base / "NOTE.md").read_text(encoding="utf-8"),
+                      "the v0.3.0 tool artefact is explained next to the evidence")
+        for path in base.rglob("*"):
+            if path.is_file():
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn(str(Path.home()), text, path)
+                self.assertNotIn("AppData", text, path)
+
+    def test_zero_random_cases_only_next_to_a_fixed_stage(self) -> None:
+        self.assertEqual(fuzz_lwt.main(["--cases", "0"]), 2)
+        with mock.patch.object(fuzz_lwt, "campaign", return_value={
+                "seed": 1, "executed_cases": 0, "planned_cases": 0, "crash_count": 0, "cli_outcomes": {},
+                "elapsed_s": 0.0, "mutant_digest": "0" * 64, "crashes": []}) as run:
+            self.assertEqual(fuzz_lwt.main(["--cases", "0", "--host"]), 0)
+        self.assertTrue(run.call_args.kwargs["host"])
+
+
 if __name__ == "__main__":
     unittest.main()

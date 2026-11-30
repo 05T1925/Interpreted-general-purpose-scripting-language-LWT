@@ -1,0 +1,9 @@
+fn spin() {
+    let i = 0;
+    while (true) {
+        i = i + 1;
+    }
+    return i;
+}
+let t = spawn spin();
+emit join(t);
