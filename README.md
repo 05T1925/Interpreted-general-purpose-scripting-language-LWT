@@ -1,6 +1,6 @@
 # LWT：解释型通用脚本语言大作业
 
-本仓库实现 LWT 语言、解释器、黑盒测试、性能对比、开发指南和 Agent 编写的应用。S31–S41 已由主窗口复核并进入本地 `main`；S12 最终交付候选也已通过复核并集成。S42（语言核心 0.2）、S43（确定性并发 §11）、S44（引擎可验证加速）、S45（最终交付加固）、S46（并发有界系统探索）、S47（提交可达性与首次盲测）、S48（证据自洽与指南消融）、S49（答辩彩排与一致性收敛）、S50（单命令 unittest 红线清零）、S51（教师第一屏与现场预案）、S52（第 8 章覆盖与性能维度）、S53（变异探针与 MCP 接口）、S54（PPT 真渲染与键序盲区闭环）、S55（用 LWT 测试 LWT 的原生自测与功能清单）与 S56（v0.3.0 正式发布、PPT 校准与人机分工证据）**已执行完成并合入 `main`**；S57（[LWT 金矿争夺](docs/s57-gold-rush.md)：每个机器人一个 LWT 任务的并发游戏，并修复 `--check`/LSP 遇模块限定 `spawn` 崩溃等两处缺陷）与 S58（[鲁棒性复检](docs/s58-robustness.md)：修复同时存活任务超过 8 个即永久挂起、源码嵌套约 58 层即泄露 Python traceback 两处解释器缺陷）在本地功能分支 `feature/s57-gold-rush` 完成，**推送、合入 `main` 与发版待本人决定**；当前版本 **0.3.0**（附注标签 `v0.3.0`，变更见 [CHANGELOG.md](CHANGELOG.md)），本分支 **404 黑盒 / 802 unittest / 21 页 PPT**（v0.3.0 发布当时为 758 unittest），`main` 已推送；测试集由 **427 个黑盒 `*.lwt` 程序 + 38 项 LWT 原生自测**组成，Python runner 只驱动公开 CLI（`python -m lwt`），断言函数 `expect` 本身用 LWT 编写，符合第 8 章任务 2“用 LWT 测试 LWT”口径，逐项打勾见[功能清单](docs/feature-checklist.md)。现场人工 GUI A–E 仍由本人验收（`REGISTERED 0/5`、`NOT_RUN`）；当前状态见 [project.md](project.md) 和[交付清单](docs/delivery-manifest.json)。
+本仓库实现 LWT 语言、解释器、黑盒测试、性能对比、开发指南和 Agent 编写的应用。S31–S41 已由主窗口复核并进入本地 `main`；S12 最终交付候选也已通过复核并集成。S42（语言核心 0.2）、S43（确定性并发 §11）、S44（引擎可验证加速）、S45（最终交付加固）、S46（并发有界系统探索）、S47（提交可达性与首次盲测）、S48（证据自洽与指南消融）、S49（答辩彩排与一致性收敛）、S50（单命令 unittest 红线清零）、S51（教师第一屏与现场预案）、S52（第 8 章覆盖与性能维度）、S53（变异探针与 MCP 接口）、S54（PPT 真渲染与键序盲区闭环）、S55（用 LWT 测试 LWT 的原生自测与功能清单）与 S56（v0.3.0 正式发布、PPT 校准与人机分工证据）**已执行完成并合入 `main`**；S57（[LWT 金矿争夺](docs/s57-gold-rush.md)：每个机器人一个 LWT 任务的并发游戏，并修复 `--check`/LSP 遇模块限定 `spawn` 崩溃等两处缺陷）、S58（[鲁棒性复检](docs/s58-robustness.md)：修复同时存活任务超过 8 个即永久挂起、源码嵌套约 58 层即泄露 Python traceback 两处解释器缺陷）与 S59（[架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增[系统架构文档](docs/architecture.md)及受测试约束的 10 条分层规则、固定种子全链路模糊测试）在本地功能分支 `feature/s57-gold-rush` 完成，**推送、合入 `main` 与发版待本人决定**；当前版本 **0.3.0**（附注标签 `v0.3.0`，变更见 [CHANGELOG.md](CHANGELOG.md)），本分支 **404 黑盒 / 834 unittest / 21 页 PPT**（v0.3.0 发布当时为 758 unittest），`main` 已推送；测试集由 **427 个黑盒 `*.lwt` 程序 + 38 项 LWT 原生自测**组成，Python runner 只驱动公开 CLI（`python -m lwt`），断言函数 `expect` 本身用 LWT 编写，符合第 8 章任务 2“用 LWT 测试 LWT”口径，逐项打勾见[功能清单](docs/feature-checklist.md)。现场人工 GUI A–E 仍由本人验收（`REGISTERED 0/5`、`NOT_RUN`）；当前状态见 [project.md](project.md) 和[交付清单](docs/delivery-manifest.json)。
 
 教师/助教入口：[**SUBMISSION.md**](SUBMISSION.md)（8 项提交内容 → 路径/命令/证据/状态，含三分钟验收路径）。 课程第 8 章任务 1–5 的仓库证据与复算命令见 [SUBMISSION.md 的口径对照](SUBMISSION.md#课程第-8-章口径对照任务-15)。
 
@@ -14,6 +14,31 @@ python -m lwt examples/guide/hello.lwt  # hello, LWT / 42
 
 `--help`/`--version` 是 S45 新增的早退开关，不执行任何 LWT 源码、退出码 0；它们只在单独出现时生效，不影响 `SOURCE [-- ARGS...]`。版本号以 [delivery-manifest.json](docs/delivery-manifest.json) 为唯一来源。
 
+## 一图看懂
+
+LWT 是手写词法/语法分析 + AST 树遍历求值的解释器；开发工具（`--check`、LSP、调试器、DAP、执行档案、MCP）共享同一前端；并发是单令牌协作式调度，每次交错都可记录和重放；应用一律由 LWT 计算、Python 只经 `python -m lwt` 启动并画图。
+
+```text
+entries   python -m lwt (cli) · lsp_server · dap_server · debugger · mcp_server ──(子进程)──► python -m lwt
+services  language_service · lsp_documents/protocol · debugger_core · dap_protocol
+engines   analyzer(--check)  ·  runtime(求值) ──懒加载──► concurrency(调度)  ·  observability(--profile)
+frontend  lexer ──► parser ──► ast_nodes  ·  modules(静态模块图)
+base      errors · _decimal · builtin_signatures · _sched_support
+app/      Python 前端 ──subprocess──► python -m lwt app/*.lwt ──stdout 行协议──► 解析并绘图
+```
+
+依赖只向下。“`--check`/LSP 不执行被分析程序”“非 `spawn` 程序不加载并发模块”“MCP 与应用只经公开 CLI”这几条不是口头约定，而是 `python tools/check_architecture.py` 在 import 图上检查的 10 条规则之一。分层、数据流、设计决策、扩展步骤与已知限制见[系统架构](docs/architecture.md)。
+
+## 按评分项导航
+
+| 评分项（分值） | 先看 | 一条命令复现 |
+|---|---|---|
+| 解释器（20） | [正式规范](docs/language-spec.md)、[系统架构](docs/architecture.md)、[功能清单](docs/feature-checklist.md) | `python -m lwt examples/guide/hello.lwt` |
+| 测试（20） | [覆盖矩阵](docs/test-matrix.md)、[LWT 原生自测](docs/s55-selftest.md)、[S58 鲁棒性](docs/s58-robustness.md)、[S59 模糊测试](docs/s59-architecture-fuzz.md) | `python tools/run_tests.py`；`python tools/run_selftest.py` |
+| 性能（10） | [S11 性能报告](reports/performance.md)、[S57 计时勘误](docs/s57-gold-rush.md) | `python tools/benchmark.py` |
+| 开发指南（20） | [开发指南](docs/developer-guide.md)、[Agent Skill](.agents/skills/lwt-app/SKILL.md)、[并发契约卡](docs/concurrency.md) | `python -m lwt --check examples/modules/main.lwt` |
+| Agent 应用（30） | [应用说明](app/README.md)、[Agent 开发记录](docs/agent-dev-log.md)、[人机分工](docs/human-agent-collaboration.md) | `python -m lwt app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40` |
+
 ## 阅读入口
 
 1. [作业原文](大作业内容.md)：教师要求与评分项。
@@ -23,42 +48,49 @@ python -m lwt examples/guide/hello.lwt  # hello, LWT / 42
 5. [正式语言规范](docs/language-spec.md)：LWT 语法和语义；S24 循环控制和 S25 静态模块的规则以此为准。
 6. [project.md](project.md)：当前状态、已定决策和下一步，供编程 Agent 复用。
 7. [人类/Agent 开发指南](docs/developer-guide.md)：从运行 CLI 到语言语义和示例的操作说明。
-8. [Agent Skill](.agents/skills/lwt-app/SKILL.md)：仓库内 LWT 应用编写/调试工作流；是否被其他 Agent 平台自动发现取决于该平台。
-9. [S9 独立盲测记录](docs/agent-blind-test.md)：三道新上下文盲测、可复现命令、结果和路由评估限制。
-10. [S10 日志分析器说明](app/README.md)：输入格式、CLI 契约、报告语义和实现限制。
-11. [并发读取报告](docs/app-concurrency.md)：1/2/4 个独立 LWT 进程的一致性和计时记录。
-12. [S13 全项目复检报告](docs/comprehensive-review.md)：课程要求追踪、规范/实现/测试映射、应用与性能原始证据审计、环境限制和 S12 交接。
-13. [S14 改进报告](docs/s14-improvements.md)：完整性门禁、权限错误回归、平台实测和未验证事项。
-14. [S15 GUI 与小游戏报告](docs/s15-app-gui.md)：GUI/LWT 架构边界、玩法、自动及桌面验证状态。
-15. [S16 应用复检与贪吃蛇报告](docs/s16-app-review-snake.md)：S15 GUI 验收限制、应用审计、贪吃蛇规则与验证证据。
-16. [S17 GUI 复检与打磨报告](docs/s17-app-polish.md)：共同主题、响应式排版、Snake 结束态重开修复和逐项验收状态。
-17. [S17 主窗口复核](docs/s17-main-review.md)：独立回归、实际桌面交互与剩余边界。
-18. [S18 优化规划](docs/s18-optimization-plan.md)：LWT 驱动分析工作台与评分证据增强方向。
-19. [S18 主窗口复核](docs/s18-main-review.md)：独立检查、合法 Unicode 边界复现与遗留责任。
-20. [S19 优化规划](docs/s19-optimization-plan.md)：阶段目标、范围边界、验收门槛和当前遗留项。
-21. [S19 语言实验室工作报告](docs/s19-language-lab.md)：报告拆行修复、语义示例、测试与桌面验收边界。
-22. [S19 主窗口复核](docs/s19-main-review.md)：独立测试结果、启动失败退出码遗留及 S20 交接。
-23. [S20 优化规划](docs/s20-optimization-plan.md)：预测—运行—解释教学交互、启动契约修复与 GUI 验收收口。
-24. [S20 教学演示说明与实施报告](docs/s20-teaching-demo.md)：六例预测流程、CLI 实测、GUI 验收边界、命令结果和分支提交。
-25. [S20 主窗口复核](docs/s20-main-review.md)：独立回归、合并结论和未完成 GUI 实测项。
-26. [S21 GUI 验收规划](docs/s21-gui-acceptance-plan.md)：现有应用的桌面手测、缺陷闭环与范围边界。
-27. [S21 GUI 验收报告](docs/s21-gui-acceptance.md)：本轮桌面遮挡事实、A/B/C 未验证矩阵、只读复核和保护文件结果。
-28. [S21 主窗口复核](docs/s21-main-review.md)：独立复核、合入状态、未验证项及 S12 交接。
-29. [S22 GUI 集成回归计划](docs/s22-gui-regression-plan.md)：以真实 Tk 控件和隔离事件循环补齐交互回归，不把合成事件当作人工 GUI 验收。
-30. [S22 GUI 集成回归执行报告](docs/s22-gui-regression.md)：三款应用控件/事件映射、真实 CLI 证据、CI 显示服务和未验证项。
-31. [S22 主窗口复核](docs/s22-main-review.md)：独立复跑结果、合入状态和 S12 遗留。
-32. [S23 黑盒测试充分性计划](docs/s23-test-adequacy-plan.md)：确定性语义性质验证与有限、可解释的故障探针；S23 执行报告见 [docs/s23-test-adequacy.md](docs/s23-test-adequacy.md)。
-33. [S24 循环控制报告](docs/s24-loop-control.md)：break/continue 规范、实现、覆盖、复验和阶段状态。
-34. [S25 多文件函数模块报告](docs/s25-modules.md)：模块路径、独立命名空间、加载/错误行为、黑盒覆盖和演示输出。
-35. [S12 最终交付规划](docs/s12-final-delivery-plan.md)：评分项证据映射、新克隆/CI、GUI 预检、PPT 与答辩收尾。
-36. [S12 主窗口复核](docs/s12-main-review.md)：候选 SHA、精确 CI、PPT 核查、集成状态与现场遗留。
-37. [S27 静态检查器说明](docs/static-checker.md)：非执行型 `--check`、稳定诊断码、JSON schema 和局限。
-38. [LWT Language Server 使用说明](docs/language-server.md)：stdlib stdio LSP 子集、overlay、UTF-16、diagnostics 和能力边界。
-39. [S29 Language Server 执行报告](docs/s29-language-server.md)：协议/服务/真实子进程测试、smoke 证据、保护路径和限制。
-40. [S30 调试器计划](docs/s30-debugger-plan.md)：源码级调试器的设计决策、范围和验收对应。
-41. [S30 调试器说明](docs/debugger.md)：运行命令、断点/单步/变量查看、I/O 边界与限制。
-42. [S30 调试器执行报告](docs/s30-debugger.md)：实现、测试证据、保护路径和阶段交接。
-43. [S33 测试工作台执行报告](docs/s33-testing-workbench.md)：runner JSON/字节契约、Test Explorer 与真实 Extension Host/DAP 验收。
+8. [系统架构](docs/architecture.md)：分层图、四条数据流、并发子系统、设计决策、不变量由谁守住、扩展时要改哪里；模块表由工具生成并受测试约束。
+9. [Agent Skill](.agents/skills/lwt-app/SKILL.md)：仓库内 LWT 应用编写/调试工作流；是否被其他 Agent 平台自动发现取决于该平台。
+10. [S9 独立盲测记录](docs/agent-blind-test.md)：三道新上下文盲测、可复现命令、结果和路由评估限制。
+11. [S10 日志分析器说明](app/README.md)：输入格式、CLI 契约、报告语义和实现限制。
+12. [并发读取报告](docs/app-concurrency.md)：1/2/4 个独立 LWT 进程的一致性和计时记录。
+13. [S13 全项目复检报告](docs/comprehensive-review.md)：课程要求追踪、规范/实现/测试映射、应用与性能原始证据审计、环境限制和 S12 交接。
+14. [S14 改进报告](docs/s14-improvements.md)：完整性门禁、权限错误回归、平台实测和未验证事项。
+15. [S15 GUI 与小游戏报告](docs/s15-app-gui.md)：GUI/LWT 架构边界、玩法、自动及桌面验证状态。
+16. [S16 应用复检与贪吃蛇报告](docs/s16-app-review-snake.md)：S15 GUI 验收限制、应用审计、贪吃蛇规则与验证证据。
+17. [S17 GUI 复检与打磨报告](docs/s17-app-polish.md)：共同主题、响应式排版、Snake 结束态重开修复和逐项验收状态。
+18. [S17 主窗口复核](docs/s17-main-review.md)：独立回归、实际桌面交互与剩余边界。
+19. [S18 优化规划](docs/s18-optimization-plan.md)：LWT 驱动分析工作台与评分证据增强方向。
+20. [S18 主窗口复核](docs/s18-main-review.md)：独立检查、合法 Unicode 边界复现与遗留责任。
+21. [S19 优化规划](docs/s19-optimization-plan.md)：阶段目标、范围边界、验收门槛和当前遗留项。
+22. [S19 语言实验室工作报告](docs/s19-language-lab.md)：报告拆行修复、语义示例、测试与桌面验收边界。
+23. [S19 主窗口复核](docs/s19-main-review.md)：独立测试结果、启动失败退出码遗留及 S20 交接。
+24. [S20 优化规划](docs/s20-optimization-plan.md)：预测—运行—解释教学交互、启动契约修复与 GUI 验收收口。
+25. [S20 教学演示说明与实施报告](docs/s20-teaching-demo.md)：六例预测流程、CLI 实测、GUI 验收边界、命令结果和分支提交。
+26. [S20 主窗口复核](docs/s20-main-review.md)：独立回归、合并结论和未完成 GUI 实测项。
+27. [S21 GUI 验收规划](docs/s21-gui-acceptance-plan.md)：现有应用的桌面手测、缺陷闭环与范围边界。
+28. [S21 GUI 验收报告](docs/s21-gui-acceptance.md)：本轮桌面遮挡事实、A/B/C 未验证矩阵、只读复核和保护文件结果。
+29. [S21 主窗口复核](docs/s21-main-review.md)：独立复核、合入状态、未验证项及 S12 交接。
+30. [S22 GUI 集成回归计划](docs/s22-gui-regression-plan.md)：以真实 Tk 控件和隔离事件循环补齐交互回归，不把合成事件当作人工 GUI 验收。
+31. [S22 GUI 集成回归执行报告](docs/s22-gui-regression.md)：三款应用控件/事件映射、真实 CLI 证据、CI 显示服务和未验证项。
+32. [S22 主窗口复核](docs/s22-main-review.md)：独立复跑结果、合入状态和 S12 遗留。
+33. [S23 黑盒测试充分性计划](docs/s23-test-adequacy-plan.md)：确定性语义性质验证与有限、可解释的故障探针；S23 执行报告见 [docs/s23-test-adequacy.md](docs/s23-test-adequacy.md)。
+34. [S24 循环控制报告](docs/s24-loop-control.md)：break/continue 规范、实现、覆盖、复验和阶段状态。
+35. [S25 多文件函数模块报告](docs/s25-modules.md)：模块路径、独立命名空间、加载/错误行为、黑盒覆盖和演示输出。
+36. [S12 最终交付规划](docs/s12-final-delivery-plan.md)：评分项证据映射、新克隆/CI、GUI 预检、PPT 与答辩收尾。
+37. [S12 主窗口复核](docs/s12-main-review.md)：候选 SHA、精确 CI、PPT 核查、集成状态与现场遗留。
+38. [S27 静态检查器说明](docs/static-checker.md)：非执行型 `--check`、稳定诊断码、JSON schema 和局限。
+39. [LWT Language Server 使用说明](docs/language-server.md)：stdlib stdio LSP 子集、overlay、UTF-16、diagnostics 和能力边界。
+40. [S29 Language Server 执行报告](docs/s29-language-server.md)：协议/服务/真实子进程测试、smoke 证据、保护路径和限制。
+41. [S30 调试器计划](docs/s30-debugger-plan.md)：源码级调试器的设计决策、范围和验收对应。
+42. [S30 调试器说明](docs/debugger.md)：运行命令、断点/单步/变量查看、I/O 边界与限制。
+43. [S30 调试器执行报告](docs/s30-debugger.md)：实现、测试证据、保护路径和阶段交接。
+44. [S33 测试工作台执行报告](docs/s33-testing-workbench.md)：runner JSON/字节契约、Test Explorer 与真实 Extension Host/DAP 验收。
+45. [CHANGELOG](CHANGELOG.md)：按版本记录的变更；未发布部分在 `[Unreleased]`。
+46. [人机分工证据表](docs/human-agent-collaboration.md)：六个环节里本人、规划 AI、执行 AI 各做了什么，以及复核抓到 AI 错误的实例。
+47. [Agent 开发记录](docs/agent-dev-log.md)：S10–S59 逐阶段的需求、产出、复核修正与证据；S34–S56 的阶段报告见 [project.md](project.md)。
+48. [S57 金矿争夺报告](docs/s57-gold-rush.md)：并发游戏、有界模型检查、S44 计时勘误。
+49. [S58 鲁棒性复检报告](docs/s58-robustness.md)：存活任务上限挂起与深嵌套 traceback 两处缺陷的根因、修复与反证。
+50. [S59 架构守卫与模糊测试报告](docs/s59-architecture-fuzz.md)：10 条分层规则、固定种子模糊测试与 v0.3.0 对照。
 
 ### LWT 静态检查器（S27）
 
@@ -85,7 +117,7 @@ python tools/check_project_integrity.py
 python tools/run_tests.py
 ```
 
-语义用例以 `.lwt` 源程序经 `python -m lwt` 执行，同名 `.json` 精确记录退出码、stdout、stderr、参数、stdin 和超时；CLI argv 专项用例使用显式 override。格式、发现规则、逐条规范覆盖及实测状态见[覆盖矩阵](docs/test-matrix.md)。S26 当时集合为 287 项，其中 282 项执行配对 LWT 程序、5 项专测 CLI 参数契约；错误恢复类别 40 项（该段为 S26 历史快照；**当前集合为 401 项**，见 [S44 执行报告](docs/s44-performance.md)）。精确环境结果、完整性链接数和单元测试数以 [S26 报告](docs/s26-runtime-recovery.md)为准。S8/S23/S24/S25 历史快照原值保留；Python 3.10 和远端 Actions 未验证。
+语义用例以 `.lwt` 源程序经 `python -m lwt` 执行，同名 `.json` 精确记录退出码、stdout、stderr、参数、stdin 和超时；CLI argv 专项用例使用显式 override。格式、发现规则、逐条规范覆盖及实测状态见[覆盖矩阵](docs/test-matrix.md)。S26 当时集合为 287 项，其中 282 项执行配对 LWT 程序、5 项专测 CLI 参数契约；错误恢复类别 40 项（该段为 S26 历史快照；当前集合以 [manifest](docs/delivery-manifest.json) 为准，变化过程见 [S44](docs/s44-performance.md)、[S54](docs/s54-closeout.md)、[S58](docs/s58-robustness.md) 报告）。精确环境结果、完整性链接数和单元测试数以 [S26 报告](docs/s26-runtime-recovery.md)为准。S8/S23/S24/S25 历史快照原值保留；Python 3.10 和远端 Actions 未验证。
 
 运行 lexer、parser、runtime、CLI 和黑盒 runner 的开发辅助 unittest：
 
@@ -99,7 +131,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q lwt tests tools
 ```
 
-项目目标支持 Python 3.10+ 标准库；S14 本轮实际运行 Windows Python 3.13.7 和 Ubuntu 24.04 / Linux Python 3.12.3。`.github/workflows/tests.yml` 在 push、pull request 和手动触发时运行 Python 3.10/3.13 × Ubuntu/Windows 矩阵，并先运行新增的完整性检查，再执行黑盒、unittest 和 compileall。Python 3.10 与远端 workflow 尚未实际运行，不能据此声称四格 CI 已通过。
+项目目标支持 Python 3.10+ 标准库。`.github/workflows/tests.yml` 在 push、pull request 和手动触发时运行 Python 3.10/3.13 × Ubuntu/Windows 矩阵，先运行完整性检查，再执行黑盒、unittest 和 compileall。S14 当时只在 Windows 3.13.7 与 Ubuntu 3.12.3 上实测、远端 workflow 尚未运行；此后各阶段按精确 SHA 逐格记录四格结果（见 [project.md](project.md) 与各阶段报告），CI 结论只对所记录的那个 SHA 成立。S57 起本机另用 uv 安装 Python 3.10.21 与 3.13.15 做定向复测。
 
 运行示例：
 
@@ -212,9 +244,9 @@ python tools/benchmark.py --calibration
 
 校准数据仍保存在 JSON 中并标注 `calibration`；不会纳入正式表格。更多协议、环境、源文件哈希和限制见[性能报告](reports/performance.md)。
 
-> **当前状态（S58，2026-11-30，功能分支 `feature/s57-gold-rush`）**：语言黑盒 **404 项**、unittest **802 项**（须用 `py -3.13` + Tk 8.6；本机 `python` 是无 tkinter 的 WorkBuddy 3.13.14，有 2 个测试模块导入失败）、LWT 原生自测 **38 项全通过**（`python tools/run_selftest.py`）、金矿争夺规则自测 **27 项全通过**（`python -m lwt app/lwt_gold/rules_selftest.lwt`）、PPT **21 页**、46×10 确定性稳定；本分支只在本地，`main` 仍是已推送的 v0.3.0 之后热修提交。S44 的引擎加速数字（纯执行 N=5000 提升 1.45–2.99×、启动 `--help` 1.256×）保留为 **S44 历史结论**，不是当前基线；**S57 勘误**：纯执行倍率是在 CPython 3.13.7 的单一栈对齐位置测得的，控制对齐后为 1.29–1.37×（[S57 报告 §6](docs/s57-gold-rush.md)）。计时请用 Python 3.13.13 及以上或 `tools/align_sweep.py`，3.11–3.13.12 的单次墙钟会因栈深差数倍。见 [S44 执行报告](docs/s44-performance.md) 与 [S51 报告](docs/s51-first-screen.md)。
+> **当前状态（S59，2026-11-30，功能分支 `feature/s57-gold-rush`）**：语言黑盒 **404 项**、unittest **834 项**（须用 `py -3.13` + Tk 8.6；本机 `python` 是无 tkinter 的 WorkBuddy 3.13.14，有 2 个测试模块导入失败）、LWT 原生自测 **38 项全通过**（`python tools/run_selftest.py`）、金矿争夺规则自测 **27 项全通过**（`python -m lwt app/lwt_gold/rules_selftest.lwt`）、PPT **21 页**、46×10 确定性稳定；本分支只在本地，`main` 仍是已推送的 v0.3.0 之后热修提交。S44 的引擎加速数字（纯执行 N=5000 提升 1.45–2.99×、启动 `--help` 1.256×）保留为 **S44 历史结论**，不是当前基线；**S57 勘误**：纯执行倍率是在 CPython 3.13.7 的单一栈对齐位置测得的，控制对齐后为 1.29–1.37×（[S57 报告 §6](docs/s57-gold-rush.md)）。计时请用 Python 3.13.13 及以上或 `tools/align_sweep.py`，3.11–3.13.12 的单次墙钟会因栈深差数倍。见 [S44 执行报告](docs/s44-performance.md) 与 [S51 报告](docs/s51-first-screen.md)。
 
-当前实现支持标量、变量/块、I/O、分支循环、函数、数组/record、dict 映射、throw/finally 错误恢复、协作式确定性并发（`spawn`/`join`/通道，见[并发契约卡](docs/concurrency.md)）与文本内置函数、静态函数模块。S27 `--check`、S28 `--profile`、S29 Language Server、S30 调试器和 S31–S33 VS Code 集成都属于开发工具，不属于 LWT 语言语义；LSP 不执行被分析源码，调试器会执行它。S33 阶段语言黑盒为 287 项（历史快照）；工具测试单列于 unittest。S33 在本机 Windows VS Code Extension Host 中实测 287 项发现、选择运行、失败差异、取消刷新和 DAP 断点；本阶段 SHA 的远端 CI、人工鼠标/键盘操作和 VSIX 安装未验证。S23–S30 独立审查记录不完整。S12 已完成；S42–S44 待复核/集成。详见 [S33 执行报告](docs/s33-testing-workbench.md) 与[最终交付规划](docs/s12-final-delivery-plan.md)。
+当前实现支持标量、变量/块、I/O、分支循环、函数、数组/record、dict 映射、throw/finally 错误恢复、协作式确定性并发（`spawn`/`join`/通道，见[并发契约卡](docs/concurrency.md)）与文本内置函数、静态函数模块。S27 `--check`、S28 `--profile`、S29 Language Server、S30 调试器和 S31–S33 VS Code 集成都属于开发工具，不属于 LWT 语言语义；LSP 不执行被分析源码，调试器会执行它。S33 阶段语言黑盒为 287 项（历史快照）；工具测试单列于 unittest。S33 在本机 Windows VS Code Extension Host 中实测 287 项发现、选择运行、失败差异、取消刷新和 DAP 断点；本阶段 SHA 的远端 CI、人工鼠标/键盘操作和 VSIX 安装未验证。S23–S30 独立审查记录不完整。S12 与 S42–S56 已合入 `main`，S57–S59 在本地功能分支。详见 [S33 执行报告](docs/s33-testing-workbench.md) 与[最终交付规划](docs/s12-final-delivery-plan.md)。
 
 ## S28 执行档案与覆盖率报告
 
@@ -254,6 +286,32 @@ LWT Snake 新增“保存本局/载入记录”、真实 LWT 验证、按事务�
 ## S41 LWT 策略差异自动发现
 
 `python -m app.lwt_snake.witness --verify reports/s41-found --catalog app/lwt_snake/strategies/strategy-catalog.json` 对固定搜索结果重新执行有界 LWT 策略咨询，并验证 S40 的一步分支。另有预算 1 的无见证样例与篡改拒绝样例；命令、反馈含义和 GUI 加载方式见[应用说明](app/README.md)与[S41 报告](docs/s41-witness-discovery.md)。
+
+## S57 LWT 金矿争夺：语言内并发的多机器人游戏
+
+最多 4 个机器人在网格上抢金块，每个机器人是一个 `spawn` 出来的 LWT 任务，裁判只经通道和它们通信；规则、四种机器人策略和裁判全部用 LWT 写成（`gold.lwt`/`rules.lwt`/`bots.lwt`），Python 只读行协议并绘图。
+
+```powershell
+python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40   # barrier：任何调度输出都相同
+python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40 --mode eager   # 故意保留的竞态
+python -m lwt app/lwt_gold/rules_selftest.lwt                     # 规则的 LWT 原生自测
+python -m app.lwt_gold play --bots human,bfs --ticks 8 --moves RRDDLLSS --save match.gold
+python -m app.lwt_gold verify match.gold                         # 按存档重跑裁判，逐字节比对
+python -m app.lwt_gold view                                      # Tk 观战器，可方向键/WASD 操作人类玩家
+```
+
+barrier 结算在 8 种调度下 stdout 逐字节一致，有界模型检查在 4 帧配置下穷举 485 种调度 0 违反；eager 对照组 8 种调度出 3 种终局比分；不建任务的 inline 参照除模式名外与 barrier 逐字节相同。这个应用还反过来测出 `--check`/LSP 的两处崩溃和打包守卫缺陷。参数与协议见[应用说明](app/README.md)，证据与限制见 [S57 报告](docs/s57-gold-rush.md)。
+
+## S58–S59 鲁棒性、架构守卫与模糊测试
+
+S58 以“老师现场随手写一段代码”的角度给解释器做压力测试，修复了两处 v0.3.0 同样存在的缺陷：同时存活超过 8 个任务即永久挂起；约 58 层括号起泄露 Python traceback（现为位置化 `SyntaxError`，退出 2）。见 [S58 报告](docs/s58-robustness.md)。S59 把这类检查固化为两个仓库工具：
+
+```powershell
+python tools/check_architecture.py --check-doc docs/architecture.md   # 10 条分层规则 + 架构文档模块表同步
+python tools/fuzz_lwt.py --sweep --seed 1 --cases 200 --out 新目录     # 病态程序全扫描 + 固定种子变异，0 崩溃退出 0
+```
+
+同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃（[证据](reports/s59-fuzz/)，[S59 报告](docs/s59-architecture-fuzz.md)）。
 
 ## S12 最终交付
 

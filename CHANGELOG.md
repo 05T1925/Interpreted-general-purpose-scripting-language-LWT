@@ -10,6 +10,8 @@
 
 - LWT 金矿争夺 `app/lwt_gold/`：最多 4 个机器人各自是一个 `spawn` 出来的 LWT 任务，裁判只通过通道与它们通信。默认的 barrier 结算先收齐每帧全部回复再同时结算，任何调度下 stdout 逐字节一致；eager 结算是故意保留的竞态对照组。机器人有各自的错误边界（崩溃退赛、比赛继续）和冲突后随机退避（不活锁）。规则另有 LWT 原生自测 27 项。无任务的 inline 顺序参照除模式名外与 barrier 逐字节相同；支持一名人类玩家（主任务读 stdin）与存档逐字节复盘 `verify`；有界模型检查在 4 帧配置下穷举 485 种调度，barrier 无违反。Python 只读协议并绘图：`python -m app.lwt_gold play|verify|prove|view`（S57，[报告](docs/s57-gold-rush.md)、[确定性证据](reports/s57-gold-rush/determinism.md)）。
 - 栈对齐扫描 `tools/align_sweep.py`：在 CPython 帧数据栈的一个 16 KiB 块周期内按垫栈深度测 LWT 程序的纯执行，报告“最好对齐”耗时与最大/最小比，可用 `--rev` 测历史版本、`--python` 换解释器、`--compare` 对比（S57，[报告 §6](docs/s57-gold-rush.md)、[证据](reports/s57-align/)）。
+- 架构守卫 `tools/check_architecture.py` 与[系统架构文档](docs/architecture.md)：用标准库 `ast` 解析 import 图，检查 10 条规则（模块已登记层级、导入可解析、不向上层依赖、无环、`--check`/LSP 到达不了求值器、前端纯净、并发模块只懒加载且调度器不依赖求值器、MCP 只经公开 CLI、解释器不依赖应用与工具、应用只经公开 CLI 运行 LWT）；架构文档的模块表由工具生成，`tests/test_architecture.py` 校验同步，并在仓库副本里逐条注入违规证明规则会变红（S59，[报告](docs/s59-architecture-fuzz.md)）。
+- 全链路模糊测试 `tools/fuzz_lwt.py`：固定种子变异仓库 `.lwt` 语料并生成病态程序，经词法、语法、模块图、检查器、语言服务与公开 CLI，判据为不泄露 traceback、退出码只在 0/2/3/4、非零退出以一行规范诊断结尾、生成的病态程序不挂起；崩溃自动最小化，证据脱敏。`--sweep` 先确定性地跑 11 类 × 10 个深度的病态程序；`--corpus-root` 让旧版本解释器跑同一批用例：同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃（S59，[证据](reports/s59-fuzz/)）。
 
 ### Changed
 

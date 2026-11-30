@@ -1,8 +1,8 @@
 # LWT 项目上下文
 
-> Agent 当前状态入口。核对日期：2026-11-11。每次开始任务都重新检查 Git 和远端；阶段历史见[仓库工作流](docs/repository-workflow.md)，当前关系见[阶段路线图](阶段执行与审查路线图.md)。
+> Agent 当前状态入口。核对日期：2026-11-30。每次开始任务都重新检查 Git 和远端；阶段历史见[仓库工作流](docs/repository-workflow.md)，当前关系见[阶段路线图](阶段执行与审查路线图.md)。
 
-> **当前结论：** S12 已经[主窗口复核](docs/s12-main-review.md)，候选 SHA `e1249f56f1d889c0c6e400a46602e0fe3f7df1ce` 已快进集成到本地 `main`，该精确 SHA 的远端 Actions 四格成功。PPT、交付审计和答辩材料见[S12 执行报告](docs/s12-final-delivery.md)。现场人工 GUI 验收仍未完成；没有据此声称教师验收或最终评分通过。
+> **当前结论：** `main` 与远端 `main` 为 `75eb80c`（v0.3.0 加 S56.1 热修，四格 CI 通过；附注标签 `v0.1.0`、`v0.3.0`）。本地功能分支 `feature/s57-gold-rush` 在其上增加 S57 金矿争夺、S58 两处解释器缺陷修复与 S59 架构守卫/可复现模糊测试/文档同步，推送、合入与发版待本人决定；计数以 [manifest](docs/delivery-manifest.json) 为准，结构见[架构文档](docs/architecture.md)。现场人工 GUI A–E、教师线下验收与教学云平台上传仍未完成，不据此声称验收或评分通过。S12 的历史结论见[S12 主窗口复核](docs/s12-main-review.md)。
 
 > **S42（2026-11-07，执行窗口）：** 以 `main = 5027860efc8a1cce342ca13b1434d7724aeeffc4` 为基线，在 `feature/lwt-core-0.2` 分支承接并收尾 LWT 0.2 语言核心增强：dict 映射、throw/finally、交互 REPL、单进程运行时画像，以及 log_report.lwt 的 dict 计数改造（输出字节不变）。基线黑盒 330/330；新增 24 个 throw/finally 黑盒后全量 **354/354**，完整性 `cases=354; matrix_links=401; referenced_cases=304`。执行窗口报告见[S42 执行报告](docs/s42-execution-report.md)。该分支**不推送、不合并、不打标签**；最终 SHA 的 Actions、Python 3.10/Linux 与现场人工 GUI 均为未验证。基线裁决理由（含 `milestone/final-acceptance` 独立文档线）见 S42 报告 §1.1。
 
@@ -29,6 +29,8 @@
 > **S57（2026-11-19，规划复核窗口直接实现，本地功能分支 `feature/s57-gold-rush`）：** 新增 [LWT 金矿争夺](docs/s57-gold-rush.md)：最多 4 个机器人各是一个 `spawn` 任务，裁判只经通道通信；barrier 结算在 8 种调度（8 种不同交错）下 stdout 逐字节一致，eager 对照组 8 种输出、3 种终局比分；无任务的 inline 参照除模式名外与 barrier 逐字节相同；有界模型检查在 4 帧配置下穷举 485 种调度无违反；支持一名人类玩家与存档逐字节复盘；见证轨迹重放逐字节一致、篡改后拒绝（退出 4）；故障机器人第 13 帧被自身错误边界接住退赛；规则 LWT 原生自测 27/27。新应用反过来测出两处工具链缺陷并已修复：`--check`/LSP 遇模块限定 `spawn` 抛 traceback；LSP 14/24 个内置无悬停文本致 `KeyError`。测性能时发现 CPython 3.13.7 帧数据栈按 16 KiB 分块的已知问题（gh-142183）会让同一程序因栈深差 4–7 倍，新增 `tools/align_sweep.py` 控制栈对齐，据此把 S44 纯执行倍率从 1.454×/1.552×/2.992× 勘误为 1.29×/1.32×/1.37×。unittest 758→794（检查器/LSP 回归 4 + 打包守卫 1 + 游戏 21 + 对齐工具 10）。PPT 未改（第 17 页旧倍率须口头更正）；推送、合入与发版待本人决定。
 
 > **S58（2026-11-30，规划复核窗口直接实现，同一本地分支）：** [鲁棒性复检](docs/s58-robustness.md)：对 555 个 `.lwt` 文件跑检查器与 89,981 个位置的 LSP 查询、约 1,600 例全链路变异模糊测试均无崩溃；病态输入测出两处解释器缺陷并修复——①任务跑在 8 线程的线程池上、等令牌时不归还线程，第 9 个同时存活的任务永远不启动却被交令牌，程序静默挂起（改为每任务专用线程，已结束任务立即释放线程）；②递归下降解析器在约 58 层括号处触及 CPython 栈上限，所有入口打出 traceback、退出 1（改为位置化 `SyntaxError` 退出 2，检查器新增 `STC050`）。黑盒 401→404、unittest 794→802；修复前新测试均为红。
+
+> **S59（2026-11-30，规划复核窗口直接实现，同一本地分支）：** [架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增 [系统架构文档](docs/architecture.md)（分层图、四条数据流、并发子系统、设计决策、不变量与守卫、扩展步骤）与 `tools/check_architecture.py`，把“`--check`/LSP 不执行程序”“非 spawn 程序不加载并发模块”“MCP 与应用只经公开 CLI”等文档说法变成 import 图上的 10 条规则，模块表由工具生成并受测试约束，每条规则都用注入违规证明会变红；新增 `tools/fuzz_lwt.py` 固定种子全链路模糊测试，同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃。README、开发指南、Skill、并发契约卡与 Agent 开发记录（补 S40–S59）同步。不改语言语义，黑盒数不变。
 
 ## 目标与课程评分
 
@@ -70,7 +72,7 @@ S0–S30 已在 main 的历史中；S23–S30 是按用户授权纳入本地主�
 - 静态检查：python -m lwt --check examples/modules/main.lwt
 - 黑盒：python tools/run_tests.py
 - 完整性：python tools/check_project_integrity.py
-- Python 全量：python -m unittest discover -s tests -q
+- Python 全量：python -m unittest discover -s tests -q（Windows 本机须用带 Tk 8.6 的 `py -3.13`；无 tkinter 的解释器会有 GUI 测试模块导入失败）
 - VS Code 扩展：进入 editors/vscode-lwt 后执行 npm ci 与 npm test；Extension Host 需要设置 VSCODE_EXECUTABLE_PATH 指向 Code.exe。
 - Agent LWT 应用：python -m lwt app/log_report.lwt -- app/fixtures/sample.log
 - 并发 LWT 应用：python -m lwt app/concurrent_log_report.lwt -- app/fixtures/sample.log app/fixtures/showcase.log
@@ -83,5 +85,10 @@ S0–S30 已在 main 的历史中；S23–S30 是按用户授权纳入本地主�
 - S44 S11-v2 分层基准：python tools/benchmark_v2.py --sizes 100,1000,5000 --repeats 7 --warmups 2
 - S44 覆盖闭环：python tools/check_project_integrity.py --require-all-referenced（应 unreferenced=0）
 - 有效 LWT 行数：python tools/count_lwt_lines.py app/log_report.lwt（并发应用：app/concurrent_log_report.lwt）
+- LWT 原生自测（用 LWT 测试 LWT）：python tools/run_selftest.py；金矿争夺规则自测：python -m lwt app/lwt_gold/rules_selftest.lwt
+- 金矿争夺：python -m lwt app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 40；观战器 python -m app.lwt_gold view；确定性证据 python -m app.lwt_gold prove --ticks 60 --out 新目录
+- 架构守卫（10 条分层规则 + 架构文档模块表同步）：python tools/check_architecture.py --check-doc docs/architecture.md
+- 全链路模糊测试：python tools/fuzz_lwt.py --sweep --seed 1 --cases 200 --out 新目录（10 类×10 深度病态程序全扫描 + 固定种子变异；0 崩溃退出 0）
+- 计时（控制 CPython 帧数据栈对齐）：python tools/align_sweep.py --case "dict=bench/dict_counts.lwt 5000"
 
 语言开发工具边界见[正式规范](docs/language-spec.md)、[静态检查](docs/static-checker.md)、[Language Server](docs/language-server.md)、[调试器](docs/debugger.md)、[VS Code 扩展](docs/vscode-extension.md)和[S33 测试工作台报告](docs/s33-testing-workbench.md)。发生冲突时以作业原文、正式语义和当前实测证据为准。

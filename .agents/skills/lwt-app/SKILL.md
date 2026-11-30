@@ -43,3 +43,10 @@ S43 并发子集的使用要点（写 .lwt 时，详见[并发契约卡](../../.
 - **反模式 1**：把 `yield` 当锁 — 它只是让步点，两个任务「读—yield—写」同一全局变量会丢更新。共享计数请用单任务归并或通道。
 - **反模式 2**：依赖任务完成顺序输出 — 调度顺序由策略决定，不是墙钟；用按输入顺序的专属通道或按编号 `join` 收集（见 `app/concurrent_log_report.lwt`）。
 - **反模式 3**：为 `--profile`/调试器写并发路径 — 这些工具在执行前以 4 拒绝 `spawn`，不要写「尽力而为」的并发断点或档案逻辑。`--check` 只诊断 `spawn` 目标存在性与实参数量（`E-SPAWN-001/002`），不检查并发正确性。
+
+S57–S58 的经验（写多任务程序或较大的程序时，详见[并发契约卡](../../../docs/concurrency.md)“四个可复用模式”与 `app/lwt_gold/`）：
+
+- **要确定性输出就用锁步屏障**：每个任务一对专属 inbox/outbox，协调者每轮先全部 `send`、再按编号全部 `receive`，收齐后一次结算；不要“谁先回来先结算”。每个任务的循环体包在 `attempt/recover` 里，出错时回发一条退赛消息，别让一个任务的错误拖垮全局。
+- `spawn m.f(...)` 可直接派生模块函数；任务内不能 `input()`，交互输入由主任务读。同时存活的任务数没有固定上限，但每个任务占一个宿主线程，不要让成千上万个任务长期阻塞。
+- **嵌套别太深**：解析器靠宿主栈递归，约 50 层以上的括号/嵌套调用会报 `SyntaxError: source nesting too deep for this interpreter`，超长运算链会让 `--check` 报 `STC050`。拆成多条 `let` 即可。
+- **规则放进只含函数的模块，再用 LWT 写自测**：`fn expect(cond, name)` 逐项打印 `[PASS]`/`[FAIL]` 并在末尾给总数，参考 `tests/selftest/lwt_selftest.lwt` 与 `app/lwt_gold/rules_selftest.lwt`。

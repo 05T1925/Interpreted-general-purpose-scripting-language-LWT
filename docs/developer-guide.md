@@ -344,10 +344,35 @@ python -m lwt --schedule-replay trace.json path/to/program.lwt   # 逐字节相�
 
 轨迹绑定源文件摘要、程序实参、策略、每个决策点与输出摘要；任何篡改以 `CliError`/4 拒绝。`reports/s42-schedules/summary.md` 含 found/absent/tampered 三态证据。
 
+### 多任务程序的结构（S57）
+
+需要“无论怎么调度输出都一样”时，用**锁步屏障**：每个任务一对专属通道，协调者每轮先给所有任务 `send`，再按任务编号逐个 `receive`，收齐后一次结算；每个任务的循环体包在 `attempt/recover` 里，出错时回发一条退赛消息。再写一条不建任务、按编号直接调用的**顺序参照**路径做差分测试。完整例子是金矿争夺（`app/lwt_gold/`，说明见[应用说明](../app/README.md)），四个模式的写法与反例见[并发契约卡](concurrency.md)。
+
+```powershell
+python -m lwt --schedule=random:7 app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 30   # 任何种子输出都相同
+python -m lwt app/lwt_gold/gold.lwt -- app/lwt_gold/maps/arena.map --ticks 30 --mode inline         # 无任务参照
+python -m lwt app/lwt_gold/rules_selftest.lwt                                                       # 规则的 LWT 原生自测
+```
+
+### 宿主限制（S58）
+
+解释器是递归下降解析 + 树遍历求值，深度受 Python 栈限制：本机约 58 层括号、100 层数组字面量或嵌套调用、500 层块会报 `SyntaxError: source nesting too deep for this interpreter`（退出 2），超长运算链让 `--check` 报 `STC050`，运行期深递归报 `RuntimeError: host recursion limit reached`（退出 3）。遇到这些诊断就把表达式拆成多条 `let`、把递归改成循环。同时存活的任务数没有固定上限，但每个任务占一个宿主线程。
+
+修改解释器本身之后，除单元测试与黑盒外再跑两项结构性检查：
+
+```powershell
+python tools/check_architecture.py                          # 分层、无环、静态工具不执行、并发懒加载、应用经 CLI
+python tools/fuzz_lwt.py --sweep --seed 1 --cases 200 --out 新目录   # 病态程序全扫描 + 变异模糊测试，0 崩溃才算通过
+```
+
+计时不要用单次墙钟：CPython 3.11–3.13.12 上同一程序会因栈深差 4–7 倍，请用 Python 3.13.13+ 或 `python tools/align_sweep.py`（见[S57 报告 §6](s57-gold-rush.md)）。
+
 ## 5. 项目资料
 
 - [LWT 语义实验室](../app/language_lab.py)：以 Python/Tkinter 显示固定白名单源码，并通过公开 `python -m lwt` 实际运行分支/循环、递归、集合快照、文本/参数、stdin 和错误定位示例。S20 加入先作答、再运行、最后对照实际 CLI 结果和语言解释的流程；预测正确性与 CLI 契约核对分开展示。它不执行任意源码，也不是 LWT 编写的应用。运行 `python -m app.language_lab`；无 GUI 时可运行 `python -m unittest discover -s tests -p "test_language_lab.py" -v` 和 `python -m unittest discover -s tests -p "test_language_lab_entry.py" -v`，或逐个直接运行示例 CLI。Tk/Tcl 无法启动时命令以非零码退出并报告原因。课堂演示和验证证据见 [S20 报告](s20-teaching-demo.md)。
 - [完整语言规范](language-spec.md)：语法和可观察语义的权威来源。
+- [系统架构](architecture.md)：分层、四条数据流、并发子系统、设计决策、扩展时要改哪里；模块表由 `tools/check_architecture.py` 生成并受测试约束。
+- [金矿争夺](../app/README.md)：语言内并发的多机器人游戏，锁步屏障、错误边界、顺序参照与人类玩家的完整示例（S57）。
 - [S30 调试器说明](debugger.md)：源码断点、步进、变量查看、I/O 分离和限制。
 
 ### VS Code 开发工作流（S31）

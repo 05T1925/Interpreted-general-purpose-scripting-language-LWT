@@ -252,8 +252,22 @@
 | 全面扫描 | 555 个 `.lwt`、89,981 个 LSP 位置、约 1,600 例变异模糊测试 | `--check --format=json`、hover/definition/symbols、lexer→parser→检查器→LSP→运行全链路 | 0 崩溃 |
 | 并发：存活任务超过 8 个即挂起 | `lwt/concurrency.py` | 线程池上限 8 → 每任务专用线程；已结束任务立即释放线程；黑盒 `many-blocked-receivers`、`spawn-chain-depth` 与 4 项 unittest 修复前为红；46×10 确定性 stable；S57 见证轨迹重放退出 0 | 已修复 |
 | 深嵌套泄露 traceback | `lwt/parser.py`、`lwt/analyzer.py`、`lwt/language_service.py`、`lwt/cli.py` | 58 层括号起所有入口打 traceback、退出 1 → `SyntaxError` 退出 2 / `STC050` / `CliError` 4；黑盒 `deep-nesting-is-syntax-error` 与 4 项 unittest 修复前为红 | 已修复 |
-| 当前计数 | `docs/delivery-manifest.json` | **404 黑盒 / 802 unittest / 21 页**；矩阵 501 条链接、`referenced_cases=404` | 已同步 |
+| S58 时点计数（历史） | `docs/delivery-manifest.json` | 404 黑盒 / 802 unittest / 21 页；矩阵 501 条链接、`referenced_cases=404`（当前值见 S59 节） | 已同步 |
 | 规范 | `docs/language-spec.md` §7、§11 | 补嵌套过深的诊断形式；存活任务数无固定上限 | 已同步 |
 | PPT | `slides/LWT介绍.pptx` | 未改（仍 401 / 758，第 17 页 S44 旧倍率） | 待本人决定 |
 
 **重要（S58）**：本阶段改了 `lwt/` 的并发调度器与解析/检查入口；原有 401 项黑盒期望一字未改、全部通过。分支只在本地，推送、合入与发版待本人决定。报告见 [s58-robustness.md](s58-robustness.md)。
+
+## S59 架构守卫、可复现模糊测试与文档体系同步（规划复核窗口直接实现；同一本地功能分支）
+
+| 交付项 | 仓库位置 | 本轮检查方式 | 状态 |
+|---|---|---|---|
+| 架构守卫 | `tools/check_architecture.py`、`tests/test_architecture.py` | 10 条 import 图规则在真实仓库全过；13 种注入违规各自触发预期规则 | 完成 |
+| 系统架构文档 | `docs/architecture.md` | 模块表由工具生成，`--check-doc` 与测试校验同步 | 完成 |
+| 全链路模糊测试 | `tools/fuzz_lwt.py`、`tests/test_fuzz_lwt.py`、`reports/s59-fuzz/` | 同一批 410 例（110 个病态程序全扫描 + 300 例随机变异）在 v0.3.0 上找出 8 个崩溃签名，覆盖 S57/S58 修过的全部 5 个缺陷，在当前分支上 0 崩溃 | 完成 |
+| 文档同步 | README、project.md、开发指南、Skill、并发契约卡、Agent 开发记录 | 文档一致性门禁、0 断链 | 完成 |
+| 当前计数 | `docs/delivery-manifest.json` | **404 黑盒 / 834 unittest / 21 页**；802→834 = 架构守卫 18 + 模糊测试工具 14 | 已同步 |
+| PPT | `slides/LWT介绍.pptx` | 未改（仍 401 / 758，第 17 页 S44 旧倍率） | 待本人决定 |
+
+**重要（S59）**：本阶段只新增工具、测试与文档，不改 `lwt/` 与语言语义；分支只在本地，推送、合入与发版待本人决定。报告见 [s59-architecture-fuzz.md](s59-architecture-fuzz.md)。
+
