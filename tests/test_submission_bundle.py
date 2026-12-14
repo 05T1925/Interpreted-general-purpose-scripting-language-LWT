@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -36,6 +37,12 @@ REQUIRED_PATHS = [
     "app/log_report.lwt",
     "app/lwt_snake/game.lwt",
     "slides/LWT介绍.pptx",
+    "slides/LWT现场验收.pptx",
+    "tools/onsite_demo.py",
+    "docs/onsite-runbook.md",
+    "docs/agent-dev-log.md",
+    "docs/s61-acceptance-recap.md",
+    "reports/onsite-1214-blackbox.txt",
 ]
 
 
@@ -51,6 +58,19 @@ class SubmissionDocTests(unittest.TestCase):
             self.assertRegex(text, rf"(?m)^\| {number} \|", f"missing item {number}")
         self.assertIn("三分钟验收路径", text)
         self.assertIn("未验证项", text)
+        self.assertEqual(text, build_submission.submission_markdown())
+        onsite = json.loads((ROOT / "docs/delivery-manifest.json").read_text(encoding="utf-8"))["onsite"]
+        for key in ("ppt", "runbook", "demo"):
+            self.assertIn(onsite[key], text)
+        self.assertEqual(_sha(ROOT / onsite["ppt"]), onsite["sha256"])
+        self.assertIn(f"{onsite['demo']} --all-tests", text)
+        demo = subprocess.run(
+            [sys.executable, "-X", "utf8", onsite["demo"], "5"], cwd=ROOT,
+            capture_output=True, encoding="utf-8", timeout=60,
+        )
+        self.assertEqual(demo.returncode, 0, demo.stderr)
+        for marker in ("分支和循环片段", "先运行静态检查", "Skill 使用方式", "Check passed"):
+            self.assertIn(marker, demo.stdout)
 
     def test_every_referenced_path_exists(self) -> None:
         for rel in REQUIRED_PATHS:

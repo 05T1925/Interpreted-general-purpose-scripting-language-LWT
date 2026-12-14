@@ -1,6 +1,10 @@
 # LWT：解释型通用脚本语言大作业
 
-本仓库实现 LWT 语言、解释器、黑盒测试、性能对比、开发指南和 Agent 编写的应用。S31–S41 已由主窗口复核并进入本地 `main`；S12 最终交付候选也已通过复核并集成。S42（语言核心 0.2）、S43（确定性并发 §11）、S44（引擎可验证加速）、S45（最终交付加固）、S46（并发有界系统探索）、S47（提交可达性与首次盲测）、S48（证据自洽与指南消融）、S49（答辩彩排与一致性收敛）、S50（单命令 unittest 红线清零）、S51（教师第一屏与现场预案）、S52（第 8 章覆盖与性能维度）、S53（变异探针与 MCP 接口）、S54（PPT 真渲染与键序盲区闭环）、S55（用 LWT 测试 LWT 的原生自测与功能清单）与 S56（v0.3.0 正式发布、PPT 校准与人机分工证据）**已执行完成并合入 `main`**；S57（[LWT 金矿争夺](docs/s57-gold-rush.md)：每个机器人一个 LWT 任务的并发游戏，并修复 `--check`/LSP 遇模块限定 `spawn` 崩溃等两处缺陷）、S58（[鲁棒性复检](docs/s58-robustness.md)：修复同时存活任务超过 8 个即永久挂起、源码嵌套约 58 层即泄露 Python traceback 两处解释器缺陷）与 S59（[架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增[系统架构文档](docs/architecture.md)及受测试约束的 10 条分层规则、固定种子全链路模糊测试）与 S60（[宿主条件](docs/s60-host-conditions.md)：Ctrl+C 中断不再泄露 traceback 或挂起，输出端与标准流被关闭时给出规范诊断，模糊测试新增宿主阶段）在本地功能分支 `feature/s57-gold-rush` 完成，**推送、合入 `main` 与发版待本人决定**；当前版本 **0.3.0**（附注标签 `v0.3.0`，变更见 [CHANGELOG.md](CHANGELOG.md)），本分支 **404 黑盒 / 854 unittest / 21 页 PPT**（v0.3.0 发布当时为 758 unittest），`main` 已推送；测试集由 **427 个黑盒 `*.lwt` 程序 + 38 项 LWT 原生自测**组成，Python runner 只驱动公开 CLI（`python -m lwt`），断言函数 `expect` 本身用 LWT 编写，符合第 8 章任务 2“用 LWT 测试 LWT”口径，逐项打勾见[功能清单](docs/feature-checklist.md)。现场人工 GUI A–E 仍由本人验收（`REGISTERED 0/5`、`NOT_RUN`）；当前状态见 [project.md](project.md) 和[交付清单](docs/delivery-manifest.json)。
+本仓库实现 LWT 语言、解释器、黑盒测试、性能对比、开发指南和 Agent 编写的应用。S31–S41 已由主窗口复核并进入本地 `main`；S12 最终交付候选也已通过复核并集成。S42（语言核心 0.2）、S43（确定性并发 §11）、S44（引擎可验证加速）、S45（最终交付加固）、S46（并发有界系统探索）、S47（提交可达性与首次盲测）、S48（证据自洽与指南消融）、S49（答辩彩排与一致性收敛）、S50（单命令 unittest 红线清零）、S51（教师第一屏与现场预案）、S52（第 8 章覆盖与性能维度）、S53（变异探针与 MCP 接口）、S54（PPT 真渲染与键序盲区闭环）、S55（用 LWT 测试 LWT 的原生自测与功能清单）与 S56（v0.3.0 正式发布、PPT 校准与人机分工证据）**已执行完成并合入 `main`**；S57（[LWT 金矿争夺](docs/s57-gold-rush.md)：每个机器人一个 LWT 任务的并发游戏，并修复 `--check`/LSP 遇模块限定 `spawn` 崩溃等两处缺陷）、S58（[鲁棒性复检](docs/s58-robustness.md)：修复同时存活任务超过 8 个即永久挂起、源码嵌套约 58 层即泄露 Python traceback 两处解释器缺陷）与 S59（[架构守卫与可复现模糊测试](docs/s59-architecture-fuzz.md)：新增[系统架构文档](docs/architecture.md)及受测试约束的 10 条分层规则、固定种子全链路模糊测试）与 S60（[宿主条件](docs/s60-host-conditions.md)：Ctrl+C 中断不再泄露 traceback 或挂起，输出端与标准流被关闭时给出规范诊断，模糊测试新增宿主阶段）在本地功能分支 `feature/s57-gold-rush` 完成，**现场验收使用该功能分支，不将其视为 `main` 或新发布标签**；当前版本 **0.3.0**（附注标签 `v0.3.0`，变更见 [CHANGELOG.md](CHANGELOG.md)），本分支 **404 黑盒 / 854 unittest / 21 页 PPT**（v0.3.0 发布当时为 758 unittest），`main` 已推送；测试集由 **430 个黑盒 `*.lwt` 文件（含模块等辅助文件） + 38 项 LWT 原生自测**组成，Python runner 只驱动公开 CLI（`python -m lwt`），断言函数 `expect` 本身用 LWT 编写，符合第 8 章任务 2“用 LWT 测试 LWT”口径，逐项打勾见[功能清单](docs/feature-checklist.md)。现场人工 GUI A–E 仍由本人验收（`REGISTERED 0/5`、`NOT_RUN`）；当前状态见 [project.md](project.md) 和[交付清单](docs/delivery-manifest.json)。
+
+**现场请用 [七页短稿](slides/LWT现场验收.pptx) 和 [验收流程与逐页讲法](docs/onsite-runbook.md)**。仓库根目录执行 `py -3.13 tools/onsite_demo.py`，按页号查看源码、实跑测试和日志筛选对照；加 `--all-tests` 一次运行原生自测与完整黑盒。原 21 页为历史发布长稿。
+
+开发留痕：[**S0–S61 记录总索引**](docs/s61-acceptance-recap.md) · [Agent 开发记录](docs/agent-dev-log.md) · [人机分工与复核实例](docs/human-agent-collaboration.md)。
 
 教师/助教入口：[**SUBMISSION.md**](SUBMISSION.md)（8 项提交内容 → 路径/命令/证据/状态，含三分钟验收路径）。 课程第 8 章任务 1–5 的仓库证据与复算命令见 [SUBMISSION.md 的口径对照](SUBMISSION.md#课程第-8-章口径对照任务-15)。
 
@@ -164,9 +168,12 @@ LWT 新增协作式、确定性可重放的并发子语言（规范第 11 节）
 
 ```powershell
 python -m lwt app/concurrent_log_report.lwt -- app/fixtures/sample.log app/fixtures/showcase.log
-python -m lwt --schedule=random:7 --schedule-log trace.json app/concurrent_log_report.lwt -- app/fixtures/sample.log app/fixtures/showcase.log
-python -m lwt --schedule-replay trace.json app/concurrent_log_report.lwt -- app/fixtures/sample.log app/fixtures/showcase.log
+$trace = Join-Path $env:TEMP ("lwt-" + [guid]::NewGuid() + ".json")
+python -m lwt --schedule=random:7 "--schedule-log=$trace" tests/cases/concurrency/yield-three-tasks.lwt
+python -m lwt "--schedule-replay=$trace" tests/cases/concurrency/yield-three-tasks.lwt
 ```
+
+第一条展示并发文件分析，后两条用不读文件的固定程序验证重放。多文件示例曾出现重放时就绪集合不匹配，详见 [S61 复盘](docs/s61-acceptance-recap.md)；不把一次复跑成功当作所有环境都能重放的证明。
 
 一页速查见[并发契约卡](docs/concurrency.md)，完整语义见[规范 §11](docs/language-spec.md)，三态证据（found/absent/tampered）见[调度证据摘要](reports/s42-schedules/summary.md)，诚实 I/O 重叠实验见[性能报告](reports/concurrency-performance.md)，阶段报告见 [S43 执行报告](docs/s42-deterministic-concurrency.md)。这些是新证据，不修改 S11 正式性能原始数据。
 

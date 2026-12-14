@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -70,30 +71,55 @@ class LwtSelfTestSuiteTests(unittest.TestCase):
         text = CHECKLIST.read_text(encoding="utf-8")
         for required in ("整数", "字符串", "数组", "结构", "输入", "输出", "分支", "循环", "函数"):
             self.assertIn(required, text, f"功能清单缺少「{required}」")
-        # Every ticked row must name a check that the LWT suite actually prints.
-        ticked = re.findall(r"^\|\s*[^|]+\|\s*✅\s*\|", text, re.MULTILINE)
-        self.assertGreaterEqual(len(ticked), 30, "功能清单应有 ≥30 行逐项打勾")
-        # "测试名与功能清单一一对应" only holds if the names are literally the
-        # same strings; a near-miss (an extra suffix, a reworded item) would make
-        # the checklist unverifiable by a reader diffing the two. Only the two
-        # feature tables carry selftest names; the builtin/syntax tables below
-        # them point at black-box case ids instead.
-        feature_part = text.split("## 三、", 1)[0]
-        row_names = set()
-        for line in feature_part.splitlines():
-            if line.startswith("|") and "✅" in line:
-                cells = [cell.strip() for cell in line.strip("|").split("|")]
-                if len(cells) >= 3:
-                    row_names.add(cells[2])
-        missing = sorted(set(self.names) - row_names)
-        self.assertEqual(missing, [], f"功能清单缺少这些自测项（名字必须逐字一致）：{missing}")
+        # Module filenames may omit the module- prefix. The public CLI uses JSON ids.
+        case_ids = {
+            json.loads(path.read_text(encoding="utf-8"))["id"]
+            for path in (REPO_ROOT / "tests" / "cases").rglob("*.json")
+        }
+        spec = (CHECKLIST.parent / "language-spec.md").read_text(encoding="utf-8")
+        headings = set(re.findall(r"^#{2,4} (\d+(?:\.\d+)*)\.?\s", spec, re.MULTILINE))
+        row_names = []
+        ticked = 0
+        has_native_column = False
+        tables, _, _ = text.partition("## 五、")  # Exclude the command summary.
+        for number, line in enumerate(tables.splitlines(), start=1):
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if cells[1] == "打勾":
+                has_native_column = "LWT 原生自测项" in cells
+                continue
+            if not cells[1].strip(":-"):
+                continue
+            with self.subTest(checklist_line=number):
+                self.assertEqual(cells[1], "\u2705")
+                self.assertEqual(len(cells), 5 if has_native_column else 4)
+                ticked += 1
+                if has_native_column:
+                    row_names.append(cells[2])
+                for token in cells[-2].split("、"):
+                    self.assertIn(token.strip("`"), case_ids, token)
+                for ref in cells[-1].split("、"):
+                    self.assertIn(ref.removeprefix("§"), headings, ref)
+        self.assertEqual(ticked, 77)
+        # Comparing lists catches duplicate labels, omissions and out-of-order rows.
+        self.assertEqual(row_names, self.names)
 
         # Course chapter 8: "缺一项就不算完整覆盖". The builtin table must list
         # every documented builtin, and the syntax table must cover the control
         # structures the task book names explicitly.
         builtin_part = text.split("## 三、", 1)[1].split("## 四、", 1)[0]
         builtin_rows = [l for l in builtin_part.splitlines() if l.startswith("|") and "✅" in l]
-        self.assertGreaterEqual(len(builtin_rows), 24, "内置函数清单应有 24 行（规范 §7 的全部函数）")
+        def builtins(section: str) -> list[str]:
+            return re.findall(r"^\| `([a-z_]+)\(", section, re.MULTILINE)
+
+        spec_builtins = builtins(spec.split("## 6. 预置能力与 CLI", 1)[1].split("## 7.", 1)[0])
+        self.assertEqual(len(builtin_rows), 24, "内置函数清单应有 24 行（规范 §6）")
+        self.assertCountEqual(builtins(builtin_part), spec_builtins)
+        guide = (CHECKLIST.parent / "developer-guide.md").read_text(encoding="utf-8")
+        quick_ref = guide.split("### 内置函数与输出", 1)[1].split("### ", 1)[0]
+        self.assertCountEqual(builtins(quick_ref), spec_builtins)
+        self.assertTrue(all("§6" in row.split("|")[-2] for row in builtin_rows))
         for name in ("`args()`", "`read_text(path)`", "`to_int(s)`", "`yield()`", "`join(task)`"):
             self.assertIn(name, builtin_part, f"内置函数清单缺少 {name}")
         syntax_part = text.split("## 四、", 1)[1].split("## 五、", 1)[0]
@@ -136,16 +162,18 @@ class SelfTestToolTests(unittest.TestCase):
             from tools import run_selftest
         finally:
             sys.path.pop(0)
-        out = REPO_ROOT / "reports" / "s55-selftest" / "selftest.json"
-        before = out.stat().st_mtime_ns if out.exists() else None
-        code = run_selftest.main([])
-        self.assertEqual(code, 0)
-        report = json.loads(out.read_text(encoding="utf-8"))
+        # The S55 report is historical; a test must never update it in place.
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "selftest.json"
+            code = run_selftest.main(["--out", str(out)])
+            self.assertEqual(code, 0)
+            self.assertTrue(out.with_suffix(".md").is_file())
+            report = json.loads(out.read_text(encoding="utf-8"))
         self.assertTrue(report["ok"])
         self.assertEqual(report["failed"], 0)
         self.assertEqual(report["passed"], report["total"])
         self.assertEqual(report["summary_line"], f"{report['total']}/{report['total']} 全部通过")
-        self.assertIsNotNone(before)
+        self.assertEqual(report["total"], len(report["items"]))
 
 
 if __name__ == "__main__":

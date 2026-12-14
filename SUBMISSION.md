@@ -1,49 +1,53 @@
 # LWT 提交入口（教师版）
 
-> 版本 **0.3.0** ｜ 黑盒 **404** ｜ unittest **854** ｜ PPT **21 页**
-> 默认分支 `main` 与本交付分支同一提交；分支/CI 的精确 SHA 见 `docs/s47-final-submission.md`。
+> **先打开 [现场短稿（7 张）](slides/LWT现场验收.pptx)** ｜ [现场流程](docs/onsite-runbook.md) ｜ [阶段与证据总索引](docs/s61-acceptance-recap.md)
+> 版本 **0.3.0** ｜ 黑盒 **404** ｜ unittest **854** ｜ 历史长稿 **21 页**
+> 在项目根目录执行 `py -3.13 tools/onsite_demo.py`，按 2–7 选择环节。用 `git log -1 --oneline` 核对仓库提交，不将主干 CI 当作本分支结果。
 > 本文件由 `tools/build_submission.py` 生成，数字取自 `docs/delivery-manifest.json`。
 
 ## 三分钟验收路径
 
+从仓库根目录运行。Python 3.10+ 标准库即可，Windows 本机将 `python` 换成 `py -3.13`。先看 LWT 自己写的断言，再打开两份指南，最后改变筛选条件运行同一应用。
+
 ```bash
-python -m lwt --version                     # lwt 0.3.0
-python tools/run_selftest.py                # LWT-native self-test: 38/38 全部通过
-python tools/run_tests.py                   # Black-box tests: passed=404 failed=0
-python tools/run_acceptance_selfcheck.py    # Git/保护路径/完整性/黑盒/确定性/性能/文档/PPT/模型检查
+python -m lwt examples/guide/hello.lwt
+python -m lwt tests/selftest/lwt_selftest.lwt    # 到输入处键入 42 回车，预期 38/38 全部通过
+python -m lwt app/log_report.lwt -- app/fixtures/sample.log --level WARN --keyword retry --top 2
 ```
 
-然后打开 `slides/LWT介绍.pptx`（21 页）。所有命令在仓库根目录执行；Python 3.10+ 标准库，无第三方运行时依赖。
+对照 [正式规范](docs/language-spec.md)、[人用指南](docs/developer-guide.md)、[Agent 指南](.agents/skills/lwt-app/SKILL.md) 和 [应用开发记录](docs/agent-dev-log.md)。扩展演示用 `python -m app.lwt_gold view` 打开金矿争夺。全量黑盒另开终端执行 `python tools/run_tests.py`（预期 `passed=404 failed=0`）。耗时自检 `python tools/run_acceptance_selfcheck.py` 不计入短演示。
 
-> **解释器陷阱（现场复现必读）**：全量 unittest 必须用 `py -3.13`（3.13.7 + **Tk 8.6**）。本机 `python` 是 WorkBuddy 内置 3.13.14，**没有 tkinter**：GUI 测试模块在 import 阶段就失败，只会跑 **711** 项并出现 2 个假失败，不是语言缺陷。根因、两份日志与哈希见 `reports/s50-closeout/unittest-interpreter-root-cause.json`；`docs/defense-claims.json` 的 unittest 行也声明了 `requires.tkinter`。
+`slides/LWT介绍.pptx`（21 页）为历史发布稿，不以其中的旧计数或早期纯执行倍率说明当前版本。
 
-> 离线提交件：bundle/zip 位于 `dist/`（默认 gitignore，不入库），索引见 `reports/s48-defense/package-index.json`。老师 clone 仓库后若 `dist/` 为空，请现场运行 `python tools/build_submission.py`，或直接携带 `dist/` 目录。
+> **运行环境**：全量 unittest 与游戏窗口需要 tkinter。本机用 `py -3.13`（3.13.7 + Tk 8.6），不要误用缺少 tkinter 的内置 Python。既往环境排查见 `reports/s50-closeout/unittest-interpreter-root-cause.json`。
+
+> 离线包解压后在本目录查看 `manifest.sha256` 与 `lwt-history.bundle`。历史记录以本包的 HEAD 为准，仓库中的早期平台清单不代表本次上传。预演黑盒输出见 [12 月 14 日记录](reports/onsite-1214-blackbox.txt)。
 
 ## 课程第 8 章口径对照（任务 1–5）
 
 | 课件任务 | 仓库证据 | 一条复算命令 |
 |---|---|---|
 | 任务 1 解释器 | `lwt/`、`docs/language-spec.md` | `python -m lwt examples/guide/hello.lwt` |
-| 任务 2 黑盒测试集（用 LWT 测试 LWT、逐项打勾） | `tests/selftest/lwt_selftest.lwt`（LWT 原生自测，38 项）、`docs/feature-checklist.md`（逐项打勾）、`tests/cases/`（430 个 `.lwt` 程序）、`docs/test-matrix.md` §8 表 | `python tools/run_selftest.py`；`python tools/run_tests.py` |
+| 任务 2 黑盒测试集（用 LWT 测试 LWT、逐项打勾） | `tests/selftest/lwt_selftest.lwt`（LWT 原生自测，38 项）、`docs/feature-checklist.md`（逐项打勾）、`tests/cases/`（430 个 `.lwt` 程序）、`docs/test-matrix.md` §8 表 | `python tools/onsite_demo.py --all-tests` |
 | 任务 3 性能测试（基线 + 分位数 + 空间） | `reports/performance.md`、`reports/s44-performance/`、`reports/s52-course-align/performance-space.json` | `python tools/compare_perf.py` |
 | 任务 4 Agent 开发指南 | `.agents/skills/lwt-app/SKILL.md`、`docs/developer-guide.md` | `python -m lwt --check examples/modules/main.lwt` |
-| 任务 5 Agent 应用（≥200 行，重功能与协作） | `app/log_report.lwt`、`app/concurrent_log_report.lwt`、`app/lwt_snake/game.lwt`、`docs/agent-dev-log.md` | `python -m lwt app/log_report.lwt -- app/fixtures/sample.log` |
+| 任务 5 Agent 应用（≥200 行，重功能与协作） | `app/log_report.lwt`、`app/concurrent_log_report.lwt`、`app/lwt_snake/game.lwt`、`app/lwt_gold/gold.lwt`、`docs/agent-dev-log.md` | `python -m lwt app/log_report.lwt -- app/fixtures/sample.log` |
 
 > **第 4 章口径对照**：CLI 的退出码合同、stdout/stderr 分流、结构化输出（`--check --format=json`、`--profile`、`--schedule-log`）与“只增不改”的兼容做法，逐条见 [docs/agent-friendly-interface.md](docs/agent-friendly-interface.md)。
 > **第 5 章口径对照**：测试不是“永真断言”——19 条语义变异探针全部被判红，证据见 [reports/s53-mutation/mutation-report.json](reports/s53-mutation/mutation-report.json)；边界与本机解释器陷阱见 [docs/s53-mutation-interface.md](docs/s53-mutation-interface.md)。
-'''
+
 ## 提交内容 1–8（对应课程要求）
 
 | # | 提交内容 | 分值 | 仓库位置 | 一条验证命令 | 证据 | 状态 |
 |---|---|---|---|---|---|---|
 | 1 | LWT 语法规则文档 | — | `docs/language-spec.md` | `python -m lwt --version` | 规范 §1–§11；版本号由 manifest 统一 | 完成 |
 | 2 | 解释器源程序 | 20 | `lwt/` | `python -m lwt examples/guide/hello.lwt` | `tests/cases/` 404 项 | 完成 |
-| 3 | 完整黑盒测试集 | 20 | `tests/cases/、tests/selftest/` | `python tools/run_selftest.py && python tools/run_tests.py` | LWT 原生自测 38/38（断言函数用 LWT 写）+ 黑盒 404/404；矩阵 `referenced_cases=404/404`；430 个黑盒 `*.lwt` 程序 | 完成 |
+| 3 | 完整黑盒测试集 | 20 | `tests/cases/、tests/selftest/` | `python tools/onsite_demo.py --all-tests` | LWT 原生自测 38/38（断言函数用 LWT 写）+ 黑盒 404/404；矩阵 `referenced_cases=404/404`；430 个黑盒 `*.lwt` 程序 | 完成 |
 | 4 | 性能测试报告 | 10 | `reports/performance.md、bench/results.json` | `python tools/compare_perf.py` | S11 正式报告 + S44 分层对照 | 完成 |
 | 5 | 开发指南（人 + AI） | 20 | `docs/developer-guide.md、.agents/skills/lwt-app/SKILL.md` | `python -m lwt --check examples/modules/main.lwt` | S42–S46 已按指南实现 | 完成 |
-| 6 | Agent 应用与开发记录 | 30 | `app/log_report.lwt、app/concurrent_log_report.lwt、app/lwt_snake/game.lwt、docs/agent-dev-log.md` | `python -m lwt app/log_report.lwt -- app/fixtures/sample.log` | 有效行数 243 / 233 / 313（`tools/count_lwt_lines.py`） | 完成 |
-| 7 | Git 历史 | — | `dist/ 内的 lwt-history.bundle、lwt-history.graph.txt` | `python tools/build_submission.py`（索引 `reports/s48-defense/package-index.json`） | bundle 含全部 branches/tags/HEAD，含附注标签 v0.1.0 / v0.3.0；verify=0；索引记录截止 SHA；变更日志 `CHANGELOG.md` | 完成 |
-| 8 | 系统介绍 PPT | — | `slides/LWT介绍.pptx（21 页）` | 打开 `slides/LWT介绍.pptx` | 第 10 页原生图表 12 数值点自 S43 起未变 | 完成 |
+| 6 | Agent 应用与开发记录 | 30 | `app/log_report.lwt、app/concurrent_log_report.lwt、app/lwt_snake/game.lwt、app/lwt_gold/gold.lwt、docs/agent-dev-log.md` | `python -m lwt app/log_report.lwt -- app/fixtures/sample.log` | 有效行数：日志 243、并发日志 233、贪吃蛇 313；金矿裁判 314、规则 178、机器人 172（`tools/count_lwt_lines.py`） | 完成 |
+| 7 | Git 历史 | — | `lwt-history.bundle（验收包根目录）` | `git bundle list-heads lwt-history.bundle HEAD` | 按 HEAD 核对截止提交；含本地 branches/tags、版本历史与 CHANGELOG.md | 完成 |
+| 8 | 系统介绍 PPT | — | `slides/LWT现场验收.pptx` | 打开 [slides/LWT现场验收.pptx](slides/LWT现场验收.pptx) | 现场短稿共 7 张；历史长稿另存于 slides/LWT介绍.pptx | 完成 |
 
 合计 100 分：解释器 20 + 自动测试 20 + 性能 10 + 语法/指南 20 + Agent 应用 30。
 
@@ -66,8 +70,7 @@ python tools/run_acceptance_selfcheck.py    # Git/保护路径/完整性/黑盒/
 
 ## 交付包
 
-- `lwt-history.bundle`：`git bundle --branches --tags HEAD`，含全部分支/标签与历史（排除临时 worktree refs）；`git bundle verify` 见 `reports/s48-defense/package-index.json`。
-- `lwt-submission.zip`：HEAD 跟踪树 + 本文件 + bundle；`manifest.sha256` 逐文件摘要。
-- 包不入库：`dist/` 被 gitignore，入库的是索引 `reports/s48-defense/package-index.json`（记录 bundle 截止 SHA 与允许的差异白名单）。
-- 重新生成：`python tools/build_submission.py --package-index reports/s48-defense/package-index.json`；新克隆验证：`python tools/verify_fresh_clone.py --package-index reports/s48-defense/package-index.json`。
+- `lwt-history.bundle` 保存构建时本地分支、标签及 HEAD。解压后执行 `git bundle list-heads lwt-history.bundle HEAD`。需要独立仓库时执行 `git clone -b feature/s57-gold-rush lwt-history.bundle LWT-check`，不要默认检出旧主干。
+- `lwt-submission.zip` 包含 HEAD 跟踪树、教师入口、Git 历史和 `manifest.sha256`。解压后进入包含 `lwt`、`app`、`tools` 的目录执行演示。
+- 在完整 Git 仓库重新生成：`python tools/build_submission.py`。输出在 `dist/`，构建记录见相应批次的 `build.json`。`reports/s48-defense/package-index.json` 为旧批次，不用于证明现场包的版本。
 - S47 盲测派生说明：`reports/s47-submission/agent-eval.json` 的 `note` 是历史快照，与后续执行状态不一致；以 `reports/s48-defense/agent-eval-s47-derivation.json` 为准（记录原始 overall、失败题判定与澄清单列）。

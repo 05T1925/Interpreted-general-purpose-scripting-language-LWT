@@ -8,6 +8,13 @@
   "ppt_pages": 21,
   "ppt_sha256": "76e4ea39748a8c47839f31335f7a981e4dbb8ee19314163f602c470dbcdfc5a2",
   "ppt_chart_points": 12,
+  "onsite": {
+    "ppt": "slides/LWT现场验收.pptx",
+    "pages": 7,
+    "sha256": "e56c09f9d88d31a8a59dc8a1a745ad407e21057b1ba7f28d5508a00c14438cbd",
+    "runbook": "docs/onsite-runbook.md",
+    "demo": "tools/onsite_demo.py"
+  },
   "protected_paths": [
     "bench/results.json",
     "reports/performance.md",

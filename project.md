@@ -1,8 +1,8 @@
 # LWT 项目上下文
 
-> Agent 当前状态入口。核对日期：2026-12-01。每次开始任务都重新检查 Git 和远端；阶段历史见[仓库工作流](docs/repository-workflow.md)，当前关系见[阶段路线图](阶段执行与审查路线图.md)。
+> Agent 当前状态入口。核对日期：2026-12-14。历次工作与证据见 [S0–S61 开发历程](docs/s61-acceptance-recap.md)。现场演示见[七页短稿](slides/LWT现场验收.pptx)、[验收流程](docs/onsite-runbook.md)和 `py -3.13 tools/onsite_demo.py`。每次开始任务都重新检查 Git 和远端；阶段历史见[仓库工作流](docs/repository-workflow.md)，当前关系见[阶段路线图](阶段执行与审查路线图.md)。
 
-> **当前结论：** `main` 与远端 `main` 为 `75eb80c`（v0.3.0 加 S56.1 热修，四格 CI 通过；附注标签 `v0.1.0`、`v0.3.0`）。本地功能分支 `feature/s57-gold-rush` 在其上增加 S57 金矿争夺、S58 两处解释器缺陷修复、S59 架构守卫/可复现模糊测试/文档同步与 S60 宿主条件修复（Ctrl+C、输出端与标准流关闭），推送、合入与发版待本人决定；计数以 [manifest](docs/delivery-manifest.json) 为准，结构见[架构文档](docs/architecture.md)。现场人工 GUI A–E、教师线下验收与教学云平台上传仍未完成，不据此声称验收或评分通过。S12 的历史结论见[S12 主窗口复核](docs/s12-main-review.md)。
+> **当前结论：** `main` 与远端 `main` 为 `75eb80c`（v0.3.0 加 S56.1 热修，四格 CI 通过；附注标签 `v0.1.0`、`v0.3.0`）。本地功能分支 `feature/s57-gold-rush` 在其上增加 S57 金矿争夺、S58 两处解释器缺陷修复、S59 架构守卫/可复现模糊测试/文档同步与 S60 宿主条件修复（Ctrl+C、输出端与标准流关闭），本轮按本人要求提交并推送该功能分支的现场材料，不改主干或标签；推送和 CI 分别按当前 SHA 核对。计数以 [manifest](docs/delivery-manifest.json) 为准，结构见[架构文档](docs/architecture.md)。现场人工 GUI A–E、教师线下验收与教学云平台上传仍未完成，不据此声称验收或评分通过。S12 的历史结论见[S12 主窗口复核](docs/s12-main-review.md)。
 
 > **S42（2026-11-07，执行窗口）：** 以 `main = 5027860efc8a1cce342ca13b1434d7724aeeffc4` 为基线，在 `feature/lwt-core-0.2` 分支承接并收尾 LWT 0.2 语言核心增强：dict 映射、throw/finally、交互 REPL、单进程运行时画像，以及 log_report.lwt 的 dict 计数改造（输出字节不变）。基线黑盒 330/330；新增 24 个 throw/finally 黑盒后全量 **354/354**，完整性 `cases=354; matrix_links=401; referenced_cases=304`。执行窗口报告见[S42 执行报告](docs/s42-execution-report.md)。该分支**不推送、不合并、不打标签**；最终 SHA 的 Actions、Python 3.10/Linux 与现场人工 GUI 均为未验证。基线裁决理由（含 `milestone/final-acceptance` 独立文档线）见 S42 报告 §1.1。
 

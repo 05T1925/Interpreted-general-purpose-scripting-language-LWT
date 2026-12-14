@@ -1,6 +1,6 @@
 # LWT 0.3.0 黑盒覆盖矩阵（S8 主窗口审查通过；当前基数 404 项）
 
-> 覆盖基线为冻结的 [`language-spec.md`](language-spec.md)，课程范围来自 [`大作业内容.md`](../大作业内容.md)。矩阵从 S8 建立并在后续阶段扩充；S8、S23、S24、S25 和 S26 的实测快照分列于 §4。S8 当时尚无远端 GitHub Actions 结果；S32 精确 SHA 的四格结果见 [主窗口复核](s32-main-review.md)。被测主体是 `.lwt` 文件；Python runner 只作为外部 CLI 驱动。**“用 LWT 测试 LWT”（第 8 章任务 2 口径）**：`tests/cases/**/*.lwt` 共 427 个、`.json` 401 个——输入与断言都由 LWT 脚本执行，`tools/run_tests.py` 只调用公开 CLI（`python -m lwt`），不导入解释器、不生成 expected。
+> 覆盖基线为冻结的 [`language-spec.md`](language-spec.md)，课程范围来自 [`大作业内容.md`](../大作业内容.md)。矩阵从 S8 建立并在后续阶段扩充；S8、S23、S24、S25 和 S26 的实测快照分列于 §4。S8 当时尚无远端 GitHub Actions 结果；S32 精确 SHA 的四格结果见 [主窗口复核](s32-main-review.md)。被测主体是 `.lwt` 文件；Python runner 只作为外部 CLI 驱动。**“用 LWT 测试 LWT”（第 8 章任务 2 口径）**：原生断言由 [`tests/selftest/lwt_selftest.lwt`](../tests/selftest/lwt_selftest.lwt) 编写并计数。另有 `tests/cases/` 下 430 个 LWT 源文件（含辅助模块），对应 404 个黑盒用例；`tools/run_tests.py` 调用公开 CLI（`python -m lwt`），按事先写好的 JSON 预期比较标准输出、错误输出和退出码，不导入解释器、不生成 expected。
 
 ## 1. 课程要求对应关系
 
@@ -148,7 +148,7 @@ stdout、stderr 和退出码都精确比较。跨平台时只将 `CRLF` 规范�
 
 | 规范条款 | 规范示例要点 | 预期行为 | 真实用例（直接/间接） | CLI 实测 |
 |---|---|---|---|---|
-| §8.1 | 变量、分支、循环与函数 | 按 §5/§6 语义执行，退出 0 | `integrated-control-and-record`（直接） | 是（401 项内） |
+| §8.1 | 变量、分支、循环与函数 | 按 §5/§6 语义执行，退出 0 | `integrated-control-and-record`（直接） | 是（404 项内） |
 | §8.2 | 结构、数组和浅快照 | 别名与快照语义；`9` / `[9]`，退出 0 | `array-alias-and-assignment-value`（直接） | 是 |
 | §8.3 | 输入输出、参数和文件 | `input()`/`args()`/`read_text()` 的进程级语义，退出 0 | `integrated-input-text-and-args`（直接） | 是 |
 | §8.4 | 错误类别 | 五类错误与退出码；Error 五字段 | `recover-error-fields-display`（直接） | 是 |

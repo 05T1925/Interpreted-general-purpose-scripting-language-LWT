@@ -22,6 +22,8 @@ close(ch);                    # 幂等关闭；关闭后 send 报错
 
 ## 调度与轨迹
 
+> **验收提示**：以下描述的是调度契约。S61 复核中并发读取两个文件时曾出现一次轨迹就绪集合不匹配，后续三次未再出现，根因尚未确认。具体输入与诊断见 [复盘 §8](s61-acceptance-recap.md)。需要独立验证调度时可运行[人用指南](developer-guide.md)中的固定让步示例。
+
 - 默认策略 `fifo`：真 FIFO 队列，`spawn`/`yield` 入队尾、队首出队（不是"每次选最小编号"——那会让低编号任务饥饿其它任务，见规范 §11.4）。
 - `random:SEED`：自带 splitmix64 PRNG，对排序后的就绪快照等概率选择；每个调度点消耗一次随机数；跨 Python 3.10/3.13、Windows/Linux 逐位复现。测试向量见规范 §11.4。
 - `--schedule-log=FILE` 记录轨迹；`--schedule-replay=FILE` 强制重放。轨迹绑定 `source` + `source_sha256`、`program_args`、`policy`、`expected_exit_code`、`expected_stdout_sha256`、`expected_stderr_sha256`、每条 `decisions[i].{index,ready,chosen}`。任何不符 → `CliError`/4（消息指出第几个决策点或哪个绑定字段）。

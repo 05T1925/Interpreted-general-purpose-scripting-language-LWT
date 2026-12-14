@@ -56,9 +56,10 @@ python -m lwt examples/text_tools.lwt -- examples/fixtures/text_tools.txt previe
 | 退出码 | 含义 | 常见例子 |
 |---:|---|---|
 | 0 | 程序成功完成；空程序也成功 | `emit 42;` |
-| 2 | 词法或语法错误 | 非法字符、未知字符串转义、缺分号、非法左值 |
-| 3 | 运行时错误 | 未定义变量、类型错误、越界、除零、`fail()` |
-| 4 | CLI、入口文件或模块依赖读取错误 | 缺少源文件参数、入口路径不存在、导入路径无效、依赖 UTF-8 错误、循环依赖 |
+| 2 | 词法、语法或 `--check` 的静态诊断 | 非法字符、缺分号、非法左值、静态检查发现未定义名称 |
+| 3 | 未捕获的运行时错误 | 类型错误、越界、除零、`fail()`、`throw`、向已关闭的输出流写入 |
+| 4 | CLI、入口文件、模块加载或调度轨迹错误 | 参数错误、入口路径不存在、循环依赖、重放轨迹与源码不匹配 |
+| 130 | 脚本运行期间收到用户中断 | 普通执行时按 Ctrl+C；交互会话中断当前语句时保留会话 |
 
 源码错误写入 stderr，格式为 `<源路径>:<行>:<列>: <错误类别>: <消息>`；CLI/源文件错误写入 stderr，格式为 `lwt: <错误类别>: <消息>`。入口诊断保留 CLI 路径；模块诊断使用相对入口目录的规范化 POSIX 路径。导入失败定位到发出 import 的文件，模块内词法、语法和运行时错误定位到实际模块文件。行和列从 1 开始。stdout 只放 `emit` 的结果；错误不应产生 Python traceback。可用下面的既有坏例查看一条实际词法诊断：
 
@@ -87,7 +88,7 @@ python -m lwt --check --format=json examples/modules/main.lwt
 
 ### 恢复运行时错误
 
-`attempt`/`recover` 只捕获 LWT 执行期的 `RuntimeError`（退出码 3）。词法、语法、命令行和模块加载错误仍在执行前失败。`recover` 变量绑定为只读字段的错误值；错误发生前的输出、修改和输入消费不会回滚。
+`attempt`/`recover` 可以捕获运行时错误，也能处理 `throw "消息";` 产生的 `User` 错误和 `throw error("类别", "消息");` 产生的自定义错误。未处理时报错并退出 3。词法、语法、命令行和模块加载错误不属于这一类。`recover` 变量绑定为字段只读的 Error 值；错误发生前的输出、修改和输入消费不会回滚。
 
 ```lwt
 attempt {
@@ -152,7 +153,7 @@ emit "hello, " + name;
 emit answer;
 ```
 
-它展示整数、字符串、变量声明、整数乘法、字符串拼接、注释和 `emit`。变量用 `let name = expression;` 声明，后续用 `name = expression;` 赋值。分号必须写出。LWT 还支持布尔、`null`、数组和命名 `record`。
+它展示整数、字符串、变量声明、整数乘法、字符串拼接、注释和 `emit`。变量用 `let name = expression;` 声明，后续用 `name = expression;` 赋值。分号必须写出。LWT 还支持布尔、`null`、数组、命名 `record` 和 `dict` 映射。
 
 ### 分支、循环和函数
 
@@ -248,9 +249,9 @@ stderr 为空，退出码为 0。示例展示 while 跳过当前迭代并提前�
 
 ### 值、运算和作用域
 
-- 值有任意精度整数、Unicode 字符串、布尔、`null`、数组和命名 record。没有隐式类型转换。
+- 值包括任意精度整数、Unicode 字符串、布尔、`null`、数组、命名 `record`、`dict` 映射、`Error`、任务和通道。没有隐式类型转换。
 - `+` 接受两个整数或两个字符串；`-`、`*`、`/`、`%` 接受整数。整数除法向负无穷取整；除零是运行时错误。
-- 比较运算要求两个整数或两个字符串；相等对全部值有效。数组和 record 的 `==` 比较对象身份，不递归比较内容。
+- 大小比较要求两个整数或两个字符串；相等对全部值有效。数组、记录、映射、错误、任务和通道按对象身份比较。两个独立构造的 `dict{}` 不相等。
 - `not`、`and`、`or` 都要求布尔值；`and`/`or` 对满足短路条件的右侧不求值。条件不做真值转换。
 - 块有词法作用域，块内 `let` 可遮蔽外层绑定；同一作用域不能重复 `let`。初始化表达式在新绑定可见之前求值。
 - 所有顶层函数和 record 类型先登记。函数局部作用域的外层是全局作用域，不是调用者局部作用域；LWT 没有闭包。
@@ -264,20 +265,44 @@ stderr 为空，退出码为 0。示例展示 while 跳过当前迭代并提前�
 | `input()` | 无参数；读一行返回字符串，EOF 返回 `null`；只剥除行末 LF 及其前一个 CR。 |
 | `args()` | 无参数；返回只含 CLI `--` 后参数的新字符串数组，不含源路径。 |
 | `read_text(path)` | 一个字符串路径；返回全文，路径相对进程工作目录；UTF-8、剥除一个开头 BOM、CRLF/CR 规范为 LF。读取失败是运行时错误。 |
-| `len(value)` | 一个字符串或数组；返回整数。字符串按 Unicode 码点计数，不按字节或字形簇。 |
+| `len(value)` | 字符串返回 Unicode 码点数，数组返回元素数，`dict` 返回键数；其他类型报运行时错误。 |
 | `split(text, separator)` | 两个字符串；separator 不能为空；按最早的非重叠匹配切分并保留首尾/连续分隔产生的空字段。 |
 | `trim(text)` | 一个字符串；只裁剪两端 ASCII 空格、TAB、LF、CR、VT、FF，不删内部字符或其他 Unicode 空白。 |
 | `to_int(text)` | 一个字符串；只接受 `-?[0-9]+`，允许前导零，不接受 `+`、空白或空串。非法内容是运行时错误。 |
 | `str(value)` | 一个任意值；返回与 `emit` 相同规则生成的显示字符串。顶层字符串不带引号，复合值内部字符串带引号。 |
 | `fail(message)` | 一个字符串；在调用位置产生运行时错误。诊断中的 CR/LF 会转义，避免消息拆成多行。 |
 | `push(array, value)` | 数组和任意值；修改原数组并返回 `null`；首参非数组是运行时错误。 |
+| `keys(d)` | 返回按插入顺序排列的键数组。`each` 不直接遍历映射，请写 `each (k in keys(d)) { emit d[k]; }`。 |
+| `values(d)` | 按键的插入顺序返回对应的值数组。 |
+| `items(d)` | 按插入顺序返回 `[键, 值]` 二元数组组成的数组。 |
+| `has(d, k)` | 键存在时返回 `true`，否则返回 `false`。 |
+| `get(d, k, default)` | 缺键时返回默认值；与直接读 `d[k]` 不同。默认值表达式也会求值。 |
+| `put(d, k, v)` | 写入或更新并返回 `null`。新键追加，更新不改变已有键的顺序。 |
+| `delete(d, k)` | 删除存在的键返回 `true`；缺键返回 `false`。 |
+| `error(category, message)` | 两个字符串构造一个带调用位置的 Error 值；要抛出它需使用 `throw`。 |
+| `channel()` | 创建无界、先进先出的通道。 |
+| `send(ch, value)` | 追加到队尾并返回 `null`；发送到已关闭的通道时报错。 |
+| `receive(ch)` | 有数据时取队首；空且未关闭时等待；关闭后排空队列才返回 `null`。 |
+| `close(ch)` | 关闭通道，重复关闭也返回 `null`。 |
+| `join(task)` | 等待任务并返回其结果；失败时保留原始错误位置并重新抛出。 |
+| `yield()` | 主动让出执行机会，返回 `null`；没有其他就绪任务时继续执行。 |
 | `emit expression;` | 语句而非函数；把值的显示形式和一个 LF 写到 stdout。成功时 CLI 不额外打印状态文字。 |
+
+以上 24 个函数对应[规范第 6 节](language-spec.md#6-预置能力与-cli)。`spawn` 是创建任务的前缀表达式，也不在函数计数内。映射只能用整数或字符串作键，布尔不是整数；重复字面量键和直接读取缺失的键都会报错。见[完整映射示例](../examples/dicts.lwt)和 [throw / finally 示例](../examples/throw_finally.lwt)。
+
+```lwt
+let d = dict{"b": 1, "a": 2};
+put(d, "b", 3);
+emit len(d);                # 2，更新旧键不增加长度
+emit keys(d);               # ["b", "a"]
+emit get(d, "missing", 0);  # 0
+```
 
 函数实参按从左到右求值，然后检查参数个数和类型；未知函数名不会先执行实参。参数个数或类型错误属于运行时错误，退出码 3。
 
 ### 不支持的能力
 
-LWT 0.2 支持规范第 4.4 节的 dict 映射、第 10.6 节的 `throw`/`finally` 结构化错误传播、第 11 节的**确定性并发子语言**（`spawn`/`join`/`yield()`/通道），以及 `python -m lwt --repl` 交互会话（开发工具）。模块仍是第 9 节定义的静态函数库，不支持模块值、动态加载、`from`/通配符导入、循环依赖或模块顶层初始化。第 10 节的恢复机制捕获退出码为 3 的 LWT 错误（含 `throw` 产生的 `User`/自定义类别），但不支持类型过滤、多个 handler 或回滚。并发是**协作式、单令牌**的：不支持抢占、语句级抢占、真实并行 CPU 执行、任务取消/超时、有界通道/背压、`sleep`、条件变量、读写锁、原子变量、多进程共享状态、跨进程通道或网络。也不支持浮点、类、闭包、函数值或带标签的循环跳转。不要从 Python 的能力推断 LWT 也支持某个结构；遇到未列出的语义，先查规范、实现和黑盒证据。
+LWT 0.3.0 支持规范第 4.4 节的 dict 映射、第 10.6 节的 `throw`/`finally` 结构化错误传播、第 11 节的**确定性并发子语言**（`spawn`/`join`/`yield()`/通道），以及 `python -m lwt --repl` 交互会话（开发工具）。模块仍是第 9 节定义的静态函数库，不支持模块值、动态加载、`from`/通配符导入、循环依赖或模块顶层初始化。第 10 节的恢复机制捕获退出码为 3 的 LWT 错误（含 `throw` 产生的 `User`/自定义类别），但不支持类型过滤、多个 handler 或回滚。并发是**协作式、单令牌**的：不支持抢占、语句级抢占、真实并行 CPU 执行、任务取消/超时、有界通道/背压、`sleep`、条件变量、读写锁、原子变量、多进程共享状态、跨进程通道或网络。也不支持浮点、类、闭包、函数值或带标签的循环跳转。不要从 Python 的能力推断 LWT 也支持某个结构；遇到未列出的语义，先查规范、实现和黑盒证据。
 
 ## 4. 调试和验证
 
@@ -291,7 +316,7 @@ python -m compileall -q lwt tests tools
 
 第一条运行解释器模块及测试工具的 unittest；第二条通过 `python -m lwt` 执行完整黑盒用例并精确比较退出码、stdout、stderr；第三条检查 Python 文件是否可编译。运行单个程序时直接执行 `python -m lwt path/to/file.lwt`。每次修改后都要运行与修改相关的 CLI 示例或测试；有条件时再运行完整套件。
 
-遇到错误时，先确认命令是在仓库根目录运行，`SOURCE` 和 `read_text` 的路径均按当前工作目录解析；再核对 `--`、分号、保留字和严格类型规则。词法、语法与模块加载检查先于普通语句执行；`attempt` 只捕获执行期 LWT `RuntimeError`，并把不可变 `Error` 值交给 `recover` 块。未捕获的运行时错误仍终止程序，且此前已完成的 stdout 保留。规范示例是预期语义，是否实测通过要以实际命令为准。
+遇到错误时，先确认命令是在仓库根目录运行，`SOURCE` 和 `read_text` 的路径均按当前工作目录解析；再核对 `--`、分号、保留字和严格类型规则。词法、语法与模块加载检查先于普通语句执行；`attempt` 在执行期捕获 LWT 错误（含 `throw`），并把字段只读的 `Error` 交给 `recover` 块。`finally` 在正常、异常和控制流退出时都会执行；其中新的错误或控制流可以覆盖原本等待处理的结果。未捕获的运行时错误仍终止程序，且此前已完成的 stdout 保留。规范示例是预期语义，是否实测通过要以实际命令为准。
 
 ### 交互 REPL（S42）
 
@@ -304,7 +329,7 @@ python -m lwt --repl
 提示符、诊断与元命令输出写 stderr，`emit` 写 stdout，因此可直接管道喂入并只取程序输出：
 
 ```powershell
-printf 'let x = 1;\nemit x + 2;\n.exit\n' | python -m lwt --repl
+@('let x = 1;', 'emit x + 2;', '.exit') | python -m lwt --repl
 ```
 
 顶层变量、函数与 record 声明跨行持久；多行块（如函数体、带 `finally` 的 attempt）会读到括号与分号完整后再执行，遇到真实语法/运行时错误则打印诊断并回到提示符，进程不退出。元命令：`.help`（帮助）、`.vars`（列出当前绑定）、`.reset`（丢弃会话绑定、函数和 record）、`.exit`/`.quit`（退出）；输入流结束（EOF）也以退出码 0 结束。元命令只在顶层单独成行时生效，在程序源码位置出现（如 `.foo`）由解析器按 LWT 语法报错。REPL 是开发工具，不改变 `python -m lwt SOURCE` 的普通执行契约；它复用同一套 lexer/parser/runtime，不引入第二执行引擎。定向测试为 `python -m unittest discover -s tests -p "test_repl.py" -v`。
@@ -321,13 +346,13 @@ python -m lwt.debugger --commands examples/debugger/session.txt --program-stdin 
 
 ### 确定性并发（S43）
 
-LWT 0.2 提供协作式、确定性可重放的并发子语言（规范第 11 节）。它适合**并发读取多文件 / 重叠等待型 I/O**、把调度决策外化为可复现轨迹；**不**用于加速 CPU 计算（单令牌 + GIL）。
+LWT 0.3.0 提供协作式、确定性可重放的并发子语言（规范第 11 节）。它适合**并发读取多文件 / 重叠等待型 I/O**、把调度决策外化为可复现轨迹；**不**用于加速 CPU 计算（单令牌 + GIL）。
 
 ```lwt
 fn fetch(path) { return read_text(path); }
 let ch = channel();
-let t = spawn fetch("data.log");        # 不切换，返回 <task 1>
-send(ch, join(t));                       # join 是调度点，错误在调用处原位置重抛
+let t = spawn fetch("app/fixtures/sample.log");  # 创建任务，暂不切换
+send(ch, join(t));                       # 阻塞式 join 才是调度点，失败保留原始位置
 emit str(len(receive(ch)));
 ```
 
@@ -338,11 +363,12 @@ emit str(len(receive(ch)));
 轨迹可复现：
 
 ```powershell
-python -m lwt --schedule=random:7 --schedule-log trace.json path/to/program.lwt
-python -m lwt --schedule-replay trace.json path/to/program.lwt   # 逐字节相同
+$trace = Join-Path $env:TEMP ("lwt-" + [guid]::NewGuid() + ".json")
+python -m lwt --schedule=random:7 "--schedule-log=$trace" tests/cases/concurrency/yield-three-tasks.lwt
+python -m lwt "--schedule-replay=$trace" tests/cases/concurrency/yield-three-tasks.lwt
 ```
 
-轨迹绑定源文件摘要、程序实参、策略、每个决策点与输出摘要；任何篡改以 `CliError`/4 拒绝。`reports/s42-schedules/summary.md` 含 found/absent/tampered 三态证据。
+此例没有外部文件读取。并发日志应用曾出现一次重放就绪集合不匹配，见[复盘 §8](s61-acceptance-recap.md)。轨迹绑定源文件摘要、程序实参、策略、决策点与输出摘要。重放校验不一致时以 `CliError`/4 拒绝。它用于复现调度，不是文件签名，也不能证明输入来源。`reports/s42-schedules/summary.md` 含 found/absent/tampered 三态证据。
 
 ### 多任务程序的结构（S57）
 
@@ -358,7 +384,7 @@ python -m lwt app/lwt_gold/rules_selftest.lwt                                   
 
 解释器是递归下降解析 + 树遍历求值，深度受 Python 栈限制：本机约 58 层括号、100 层数组字面量或嵌套调用、500 层块会报 `SyntaxError: source nesting too deep for this interpreter`（退出 2），超长运算链让 `--check` 报 `STC050`，运行期深递归报 `RuntimeError: host recursion limit reached`（退出 3）。遇到这些诊断就把表达式拆成多条 `let`、把递归改成循环。同时存活的任务数没有固定上限，但每个任务占一个宿主线程。
 
-运行环境的影响（S60）：运行中按 Ctrl+C 输出 `lwt: interrupted` 并以 130 退出，任何入口、包括并发程序都一样；把输出接到 `| head` 这类只读前几行的命令时，读端关闭后程序以 `RuntimeError: could not write standard output`、退出码 3 结束，这是预期的，不是程序写错了；在被关闭标准输入的环境里启动，`input()` 直接得到 `null`。
+普通脚本（包括并发程序）运行时按 Ctrl+C 会输出 `lwt: interrupted` 并以 130 退出。REPL 中断正在执行的语句则回到提示符，已有绑定保留。输出管道提前关闭后，后续写入可能产生 `RuntimeError: could not write standard output`（退出 3）；输入端已经关闭时，`input()` 返回 `null`。
 
 修改解释器本身之后，除单元测试与黑盒外再跑两项结构性检查：
 
